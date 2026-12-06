@@ -18,6 +18,23 @@ Asked by the Bollar Apps session: is 1.4 (19) ready for the App Store? Nothing w
 - **1.3 (11), iPhone: prepared, not uploaded.** It carries the October work (`docs/api-review-2026-10.md`: Amber, Battery ROI, Data Diagnosis, Tuning extras, P2P labels) plus the Debug-only guard below. It goes to **Internal Testing** first, so it can be tried on a device before any external group.
 - Rick, 2026-11-13, on the plan "1.3 (11); commit the October work and send it to Internal Testing only; limit the developer option to debug builds; push secret as its own job; iPhone first; build on the build box after checking with deeplog-01": "I basically agree … Agree with the other decisions."
 
+## 1.4 store listing fact-check (2026-12-06)
+
+Bollar Apps drafted the 1.4 store text in `~/Developer/Bollar_Apps/powston-1.4-store-listing/`. Checked against the code at bfa2e83 and App Store Connect (read-only):
+
+- **iPad:** the Powston app target is `TARGETED_DEVICE_FAMILY = 1`, so it's iPhone only. iPads run it as an iPhone app. No iPad screenshot set is needed.
+- **Ask, iOS versions:** the button shows on iOS 26 or later with the Apple Intelligence toggle on (the default). iOS 27 uses PCC. iOS 26, or no PCC, or no quota, uses the on-device model ("limited mode"). Without Apple Intelligence the sheet shows an unavailable view. The button shows in demo mode too.
+- **What reaches PCC:** the question plus the tools' results (site data). Nothing is stored.
+- **Watch:** it gets credentials from the iPhone, then calls the Powston API itself. There's no `WKRunsIndependentlyOfCompanionApp`, so it installs only with the iPhone app. Store 1.2 already ships it, so "the watch app is back" applies only to TestFlight testers.
+- **The live 1.2 listing:**
+  - keywords "powston,solar,battery,energy,grid,inverter,pricing,power,kwh,sungrow,sigenergy,saj";
+  - promotional text "Monitor and manage battery, solar, and grid energy using Powston";
+  - subtitle "Battery & Energy Control";
+  - screenshots: APP_IPHONE_67 ×10 and APP_WATCH_ULTRA ×2;
+  - privacy policy https://apps.bollar.org/#privacy. The 1.2 Review Notes point to an API key in the review sign-in fields.
+- **Privacy, for Rick:** the shared policy says "Nothing is transmitted to the developer", but price-alert registration sends the APNs token, state, network, tariffs, market costs and thresholds to push.bollar.com (since 1.2). Ask now sends site data to Apple PCC. The policy and the App Privacy label need a look.
+- Recipe (read-only): `appStoreVersions?filter[versionString]=1.2` → `appStoreVersionLocalizations` → `appScreenshotSets`, plus `appInfos/{id}/appInfoLocalizations` for the privacy URL.
+
 ## Builds sent (2026-11-13)
 
 - **1.4 (19), 2026-11-14:** for Amber sites, Ask's price forecast continues past Powston's window with Amber's forecast. Rick: "Go ahead." 18 expired while still WAITING_FOR_BETA_REVIEW; 19 is in Internal Testing and submitted for external review (WAITING_FOR_BETA_REVIEW).
