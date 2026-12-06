@@ -26,6 +26,7 @@
 		1D0610AF2F130ABC00A37B70 /* Helpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D0CD7F72EFFC9330095A824 /* Helpers.swift */; };
 		1D0610B02F130B0500A37B70 /* Site.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D0CD7FD2EFFC9330095A824 /* Site.swift */; };
 		1D0614032F144E3A00A37B70 /* PriceAlertBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D0614022F144E3A00A37B70 /* PriceAlertBanner.swift */; };
+		1DB0A0022F20000000A0B002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 1DB0A0012F20000000A0B001 /* PrivacyInfo.xcprivacy */; };
 		1D0CD7F02EFFC9180095A824 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 1D0CD7E82EFFC9180095A824 /* Assets.xcassets */; };
 		1D0CD7F12EFFC9180095A824 /* AUTO_REFRESH_NOTES.md in Resources */ = {isa = PBXBuildFile; fileRef = 1D0CD7E92EFFC9180095A824 /* AUTO_REFRESH_NOTES.md */; };
 		1D0CD7F22EFFC9180095A824 /* IMPLEMENTATION_NOTES.md in Resources */ = {isa = PBXBuildFile; fileRef = 1D0CD7EA2EFFC9180095A824 /* IMPLEMENTATION_NOTES.md */; };
@@ -269,6 +270,7 @@
 		1D060FA92F11C17300A37B70 /* PushNotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PushNotificationService.swift; sourceTree = "<group>"; };
 		1D060FAF2F11DAF200A37B70 /* NetworkDiagnosticService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkDiagnosticService.swift; sourceTree = "<group>"; };
 		1D0614022F144E3A00A37B70 /* PriceAlertBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriceAlertBanner.swift; sourceTree = "<group>"; };
+		1DB0A0012F20000000A0B001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		1D0CD7E82EFFC9180095A824 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1D0CD7E92EFFC9180095A824 /* AUTO_REFRESH_NOTES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = AUTO_REFRESH_NOTES.md; sourceTree = "<group>"; };
 		1D0CD7EA2EFFC9180095A824 /* IMPLEMENTATION_NOTES.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = IMPLEMENTATION_NOTES.md; sourceTree = "<group>"; };
@@ -608,6 +610,7 @@
 				1D0CD8022EFFC9330095A824 /* Services */,
 				1D0CD80D2EFFC9330095A824 /* Views */,
 				1D0CD7E82EFFC9180095A824 /* Assets.xcassets */,
+				1DB0A0012F20000000A0B001 /* PrivacyInfo.xcprivacy */,
 				1D0CD7E92EFFC9180095A824 /* AUTO_REFRESH_NOTES.md */,
 				1D0CD7EA2EFFC9180095A824 /* IMPLEMENTATION_NOTES.md */,
 				1D0CD7EB2EFFC9180095A824 /* Info.plist */,
@@ -1223,6 +1226,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				1D0CD7F02EFFC9180095A824 /* Assets.xcassets in Resources */,
+				1DB0A0022F20000000A0B002 /* PrivacyInfo.xcprivacy in Resources */,
 				1D0CD7F12EFFC9180095A824 /* AUTO_REFRESH_NOTES.md in Resources */,
 				1D0CD7F22EFFC9180095A824 /* IMPLEMENTATION_NOTES.md in Resources */,
 				1D0CD7F42EFFC9180095A824 /* PRICE_ALERTS.md in Resources */,
@@ -1721,7 +1725,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = Powston/Powston.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEVELOPMENT_TEAM = J56G3UQQLN;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -1772,7 +1776,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_ENTITLEMENTS = Powston/Powston.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEVELOPMENT_TEAM = J56G3UQQLN;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -2039,7 +2043,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEVELOPMENT_TEAM = J56G3UQQLN;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PowstonWatchWidgetExtension/Info.plist;
@@ -2072,7 +2076,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEVELOPMENT_TEAM = J56G3UQQLN;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PowstonWatchWidgetExtension/Info.plist;
@@ -2170,7 +2174,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "PowstonWatch Watch App/PowstonWatch Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEVELOPMENT_TEAM = J56G3UQQLN;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -2204,7 +2208,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = "PowstonWatch Watch App/PowstonWatch Watch App.entitlements";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEVELOPMENT_TEAM = J56G3UQQLN;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -2331,7 +2335,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = PowstonWidgetExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEVELOPMENT_TEAM = J56G3UQQLN;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PowstonWidget/Info.plist;
@@ -2364,7 +2368,7 @@
 				ASSETCATALOG_COMPILER_WIDGET_BACKGROUND_COLOR_NAME = WidgetBackground;
 				CODE_SIGN_ENTITLEMENTS = PowstonWidgetExtension.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 19;
+				CURRENT_PROJECT_VERSION = 20;
 				DEVELOPMENT_TEAM = J56G3UQQLN;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = PowstonWidget/Info.plist;
