@@ -15,6 +15,7 @@
 
 import Foundation
 import Combine
+import GRDB
 
 // MARK: - Analysis Engine
 
@@ -36,14 +37,29 @@ class DecisionEfficiencyAnalysis: ObservableObject {
     // MARK: - Configuration
     
     // Thresholds (can be made user-configurable later)
-    static let highSellPrice: Double = 20.0      // Consider this a "good" sell price (cents)
-    static let lowBuyPrice: Double = 5.0         // Consider this a "good" buy price (cents)
-    static let forecastWindowHours: Int = 4      // Hours to look ahead in forecast
-    static let nearBestThreshold: Double = 3.0   // Within this many cents = "near best"
+    nonisolated static let highSellPrice: Double = 20.0      // Consider this a "good" sell price (cents)
+    nonisolated static let lowBuyPrice: Double = 5.0         // Consider this a "good" buy price (cents)
+    nonisolated static let forecastWindowHours: Int = 4      // Hours to look ahead in forecast
+    nonisolated static let nearBestThreshold: Double = 3.0   // Within this many cents = "near best"
     
     // MARK: - Run Analysis
     
+    /// The analysis that's running, and its config: a second caller with the same config
+    /// (the Dashboard's Action Items card and the full view share one engine) waits for it.
+    private var running: (config: AnalysisConfig, task: Task<DecisionEfficiencyResult?, Never>)?
+
     func analyzeDecisionEfficiency(config: AnalysisConfig, latestCompleteDataDate: Date? = nil) async -> DecisionEfficiencyResult? {
+        if let running, running.config == config {
+            return await running.task.value
+        }
+        let task = Task { await self.runAnalysis(config: config, latestCompleteDataDate: latestCompleteDataDate) }
+        running = (config, task)
+        let result = await task.value
+        if running?.config == config { running = nil }
+        return result
+    }
+
+    private func runAnalysis(config: AnalysisConfig, latestCompleteDataDate: Date?) async -> DecisionEfficiencyResult? {
         isAnalyzing = true
         error = nil
         progress = "Loading data..."
@@ -54,57 +70,98 @@ class DecisionEfficiencyAnalysis: ObservableObject {
         // Use latestCompleteDataDate if available, otherwise fall back to yesterday
         let endDate = latestCompleteDataDate ?? calendar.date(byAdding: .day, value: -1, to: Date())!
         let startDate = calendar.date(byAdding: .day, value: -config.analysisWindowDays, to: endDate)!
-        
-        // Fetch all records
-        progress = "Fetching records..."
-        let allRecords = dataStore.fetchActions(siteId: config.siteId, from: startDate, to: endDate)
-        print("📊 Decision Efficiency: loaded \(allRecords.count) records")
-        
-        guard !allRecords.isEmpty else {
+
+        // Loading every record and decoding its values takes seconds on a long history.
+        // On the main thread it tripped iOS's 10-second scene-update watchdog when the
+        // app went to the background (1.4 (19), docs/testflight.md), so it runs detached.
+        let outcome: AnalysisOutcome
+        if let queue = dataStore.dbQueue {
+            outcome = await Task.detached(priority: .utility) { [self] in
+                self.compute(queue: queue, config: config, startDate: startDate, endDate: endDate)
+            }.value
+        } else {
+            outcome = .noData
+        }
+
+        switch outcome {
+        case .noData:
             error = "No data available for analysis"
             isAnalyzing = false
             return nil
+        case .insufficientForecasts:
+            error = "Insufficient forecast data. Need to re-sync historical data."
+            isAnalyzing = false
+            return nil
+        case .result(let result):
+            self.result = result
+            self.progress = "Complete"
+            self.isAnalyzing = false
+            cacheResult(result, config: config)
+            return result
+        }
+    }
+
+    nonisolated enum AnalysisOutcome: Sendable {
+        case noData
+        case insufficientForecasts
+        case result(DecisionEfficiencyResult)
+    }
+
+    /// The whole analysis, off the main thread. Touches no published state.
+    nonisolated func compute(queue: DatabaseQueue, config: AnalysisConfig, startDate: Date, endDate: Date) -> AnalysisOutcome {
+        let started = Date()
+        let allRecords = PowstonDataStore.readActions(queue: queue, siteId: config.siteId, from: startDate, to: endDate)
+        let read = Date()
+        let outcome = compute(records: allRecords, config: config, startDate: startDate, endDate: endDate)
+        print("📊 Decision Efficiency timing: \(allRecords.count) records, read \(Int(read.timeIntervalSince(started) * 1000)) ms, analysis \(Int(Date().timeIntervalSince(read) * 1000)) ms")
+        return outcome
+    }
+
+    /// The analysis of records already loaded (also what the tests call).
+    nonisolated func compute(records allRecords: [ActionRecord], config: AnalysisConfig, startDate: Date, endDate: Date) -> AnalysisOutcome {
+        assert(!Thread.isMainThread, "Decision Efficiency must not run on the main thread")
+        print("📊 Decision Efficiency: loaded \(allRecords.count) records")
+        
+        guard !allRecords.isEmpty else {
+            return .noData
         }
         
         // Check forecast data availability
-        let recordsWithForecasts = allRecords.filter { $0.hasForecastData }
-        print("📊 Records with forecast data: \(recordsWithForecasts.count)")
+        // Decode each record's values JSON once, for every pass below. Reading
+        // record.decisionValues decodes the whole JSON (forecasts included) each time.
+        let decisionValues = allRecords.map { $0.decisionValues }
+        let forecastDates = zip(allRecords, decisionValues).compactMap { record, dv in
+            dv?.buyForecast != nil && dv?.sellForecast != nil ? record.intervalTime : nil
+        }
+        print("📊 Records with forecast data: \(forecastDates.count)")
         
-        if let oldest = recordsWithForecasts.map({ $0.intervalTime }).min(),
-           let newest = recordsWithForecasts.map({ $0.intervalTime }).max() {
+        if let oldest = forecastDates.min(),
+           let newest = forecastDates.max() {
             let df = DateFormatter()
             df.dateFormat = "yyyy-MM-dd"
             print("📊 Forecast data range: \(df.string(from: oldest)) to \(df.string(from: newest))")
         }
         
-        if recordsWithForecasts.count < 100 {
-            error = "Insufficient forecast data. Need to re-sync historical data."
-            isAnalyzing = false
-            return nil
+        if forecastDates.count < 100 {
+            return .insufficientForecasts
         }
         
         // Analyze exports
-        progress = "Analyzing exports..."
         let exportAnalysis = analyzeExports(records: allRecords, config: config)
         
         // Analyze imports
-        progress = "Analyzing imports..."
         let importAnalysis = analyzeImports(records: allRecords, config: config)
         
         // Analyze missed opportunities FIRST (needed for peak performance calculation)
-        progress = "Finding missed opportunities..."
-        let missedOpportunities = analyzeMissedOpportunities(records: allRecords, config: config)
+        let missedOpportunities = analyzeMissedOpportunities(records: allRecords, decisionValues: decisionValues, config: config)
         
         // Analyze achieved opportunities
-        progress = "Finding achieved opportunities..."
-        let achievedOpportunities = analyzeAchievedOpportunities(records: allRecords, config: config)
+        let achievedOpportunities = analyzeAchievedOpportunities(records: allRecords, decisionValues: decisionValues, config: config)
         
         // Analyze peak performance (uses missed opportunities for price capture)
-        progress = "Analyzing peak performance..."
         let peakAnalysis = analyzePeakPerformance(records: allRecords, config: config, missedOpportunities: missedOpportunities)
         
         // Calculate overall metrics
-        progress = "Calculating summary..."
         
         // === EXPORT PRICE CAPTURE ===
         // Actual earnings vs (actual + missed opportunity value)
@@ -216,7 +273,7 @@ class DecisionEfficiencyAnalysis: ObservableObject {
             dateRange: DateInterval(start: startDate, end: endDate),
             
             totalRecords: allRecords.count,
-            recordsWithForecasts: recordsWithForecasts.count,
+            recordsWithForecasts: forecastDates.count,
             daysAnalyzed: config.analysisWindowDays,
             
             exportAnalysis: updatedExportAnalysis,
@@ -230,14 +287,7 @@ class DecisionEfficiencyAnalysis: ObservableObject {
             spreadCaptureEfficiency: spreadEfficiency
         )
         
-        self.result = result
-        self.progress = "Complete"
-        self.isAnalyzing = false
-        
-        // Cache result
-        cacheResult(result, config: config)
-        
-        return result
+        return .result(result)
     }
     
     private func cacheResult(_ result: DecisionEfficiencyResult, config: AnalysisConfig) {
@@ -264,7 +314,7 @@ class DecisionEfficiencyAnalysis: ObservableObject {
     
     // MARK: - Export Analysis
 
-    private func analyzeExports(records: [ActionRecord], config: AnalysisConfig) -> ExportEfficiencyAnalysis {
+    nonisolated private func analyzeExports(records: [ActionRecord], config: AnalysisConfig) -> ExportEfficiencyAnalysis {
         let exports = records.filter { $0.isExport && ($0.energyExport ?? 0) > 0.1 }
         
         guard !exports.isEmpty else {
@@ -315,7 +365,7 @@ class DecisionEfficiencyAnalysis: ObservableObject {
 
     // MARK: - Import Analysis
 
-    private func analyzeImports(records: [ActionRecord], config: AnalysisConfig) -> ImportEfficiencyAnalysis {
+    nonisolated private func analyzeImports(records: [ActionRecord], config: AnalysisConfig) -> ImportEfficiencyAnalysis {
         let imports = records.filter { $0.isImport && ($0.energyImport ?? 0) > 0.1 }
         
         guard !imports.isEmpty else {
@@ -366,7 +416,7 @@ class DecisionEfficiencyAnalysis: ObservableObject {
     
     // MARK: - Peak Performance Analysis
         
-    private func analyzePeakPerformance(records: [ActionRecord], config: AnalysisConfig, missedOpportunities: MissedOpportunitiesAnalysis) -> PeakPerformanceAnalysis {
+    nonisolated private func analyzePeakPerformance(records: [ActionRecord], config: AnalysisConfig, missedOpportunities: MissedOpportunitiesAnalysis) -> PeakPerformanceAnalysis {
         var calendar = Calendar.current
         calendar.timeZone = config.timezone
         
@@ -427,7 +477,7 @@ class DecisionEfficiencyAnalysis: ObservableObject {
     
     // MARK: - Missed Opportunities Analysis
 
-    private func analyzeMissedOpportunities(records: [ActionRecord], config: AnalysisConfig) -> MissedOpportunitiesAnalysis {
+    nonisolated private func analyzeMissedOpportunities(records: [ActionRecord], decisionValues: [DecisionValues?], config: AnalysisConfig) -> MissedOpportunitiesAnalysis {
         var missedHighExports: [DecisionMissedOpportunity] = []
         var missedCheapImports: [DecisionMissedOpportunity] = []
         
@@ -437,8 +487,7 @@ class DecisionEfficiencyAnalysis: ObservableObject {
         // Use a default floor if decisionValues isn't available
         let defaultFloor: Double = 20.0
         
-        for record in records {
-            let dv = record.decisionValues  // May be nil for older records
+        for (record, dv) in zip(records, decisionValues) {  // dv may be nil for older records
             
             let hour = calendar.component(.hour, from: record.intervalTime)
             let isOvernight = dv?.isOvernight ?? (hour >= 21 || hour < 6)
@@ -540,7 +589,7 @@ class DecisionEfficiencyAnalysis: ObservableObject {
     
     // MARK: - Achieved Opportunities Analysis
     
-    private func analyzeAchievedOpportunities(records: [ActionRecord], config: AnalysisConfig) -> AchievedOpportunitiesAnalysis {
+    nonisolated private func analyzeAchievedOpportunities(records: [ActionRecord], decisionValues: [DecisionValues?], config: AnalysisConfig) -> AchievedOpportunitiesAnalysis {
         var achievedHighExports: [DecisionAchievedOpportunity] = []
         var achievedCheapImports: [DecisionAchievedOpportunity] = []
         
@@ -549,8 +598,7 @@ class DecisionEfficiencyAnalysis: ObservableObject {
         
         let defaultFloor: Double = 20.0
         
-        for record in records {
-            let dv = record.decisionValues
+        for (record, dv) in zip(records, decisionValues) {
             let floor = dv?.activeFloor ?? defaultFloor
             
             // Achieved high-price export
@@ -632,7 +680,7 @@ class DecisionEfficiencyAnalysis: ObservableObject {
     }
     
     /// Extract the "decisions" object JSON from the full valuesJson
-    private func extractDecisionsJson(from valuesJson: String?) -> String? {
+    nonisolated private func extractDecisionsJson(from valuesJson: String?) -> String? {
         guard let json = valuesJson,
               let data = json.data(using: .utf8),
               let parsed = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
@@ -664,7 +712,7 @@ class DecisionEfficiencyAnalysis: ObservableObject {
 
 // MARK: - Result Models
 
-struct DecisionEfficiencyResult: Codable, Sendable {
+nonisolated struct DecisionEfficiencyResult: Codable, Sendable {
     let config: AnalysisConfig
     let analyzedAt: Date
     let dateRange: DateInterval
@@ -753,7 +801,7 @@ struct DecisionEfficiencyResult: Codable, Sendable {
 
 // MARK: - Component Analysis Models
 
-struct ExportEfficiencyAnalysis: Codable, Sendable {
+nonisolated struct ExportEfficiencyAnalysis: Codable, Sendable {
     let count: Int
     let totalKwh: Double
     let totalEarnings: Double  // In cents
@@ -787,7 +835,7 @@ struct ExportEfficiencyAnalysis: Codable, Sendable {
     }
 }
 
-struct ImportEfficiencyAnalysis: Codable, Sendable {
+nonisolated struct ImportEfficiencyAnalysis: Codable, Sendable {
     let count: Int
     let totalKwh: Double
     let totalCosts: Double  // In cents
@@ -821,7 +869,7 @@ struct ImportEfficiencyAnalysis: Codable, Sendable {
     }
 }
 
-struct PeakPerformanceAnalysis: Codable, Sendable {
+nonisolated struct PeakPerformanceAnalysis: Codable, Sendable {
     let peakRecords: Int
     let peakExports: Int
     let peakExportRate: Double
@@ -845,7 +893,7 @@ struct PeakPerformanceAnalysis: Codable, Sendable {
     }
 }
 
-struct MissedOpportunitiesAnalysis: Codable, Sendable {
+nonisolated struct MissedOpportunitiesAnalysis: Codable, Sendable {
     let missedHighExports: Int
     let missedHighExportValue: Double
     let topMissedExports: [DecisionMissedOpportunity]
@@ -861,7 +909,7 @@ struct MissedOpportunitiesAnalysis: Codable, Sendable {
     }
 }
 
-struct AchievedOpportunitiesAnalysis: Codable, Sendable {
+nonisolated struct AchievedOpportunitiesAnalysis: Codable, Sendable {
     let achievedHighExports: Int
     let achievedHighExportValue: Double  // Total earnings in dollars
     let topAchievedExports: [DecisionAchievedOpportunity]
@@ -879,7 +927,7 @@ struct AchievedOpportunitiesAnalysis: Codable, Sendable {
     }
 }
 
-struct DecisionMissedOpportunity: Codable, Sendable, Identifiable {
+nonisolated struct DecisionMissedOpportunity: Codable, Sendable, Identifiable {
     var id: Date { timestamp }
     
     let timestamp: Date
@@ -938,7 +986,7 @@ struct DecisionMissedOpportunity: Codable, Sendable, Identifiable {
     }
 }
 
-struct DecisionAchievedOpportunity: Codable, Sendable, Identifiable {
+nonisolated struct DecisionAchievedOpportunity: Codable, Sendable, Identifiable {
     var id: Date { timestamp }
     
     let timestamp: Date
@@ -992,7 +1040,7 @@ struct DecisionAchievedOpportunity: Codable, Sendable, Identifiable {
 
 // MARK: - Formatted Report
 
-extension DecisionEfficiencyResult {
+nonisolated extension DecisionEfficiencyResult {
     
     func formattedReport() -> String {
         var lines: [String] = []

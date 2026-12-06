@@ -13,6 +13,7 @@
 //
 
 import Foundation
+import GRDB
 import Combine
 
 // MARK: - Analysis Engine
@@ -34,14 +35,28 @@ class BargainHunterAnalysis: ObservableObject {
     
     // MARK: - Configuration
     
-    static let expensiveThreshold: Double = 5.0   // Imports above this are "expensive" (cents)
-    static let cheapThreshold: Double = 3.0       // Forecast showing ≤this means cheap was available (cents)
-    static let chargeRateKw: Double = 20.0        // Assumed charge rate for time calculations
-    static let kwhPerPeriod: Double = 10.0        // kWh per 30-min period at 20kW
+    nonisolated static let expensiveThreshold: Double = 5.0   // Imports above this are "expensive" (cents)
+    nonisolated static let cheapThreshold: Double = 3.0       // Forecast showing ≤this means cheap was available (cents)
+    nonisolated static let chargeRateKw: Double = 20.0        // Assumed charge rate for time calculations
+    nonisolated static let kwhPerPeriod: Double = 10.0        // kWh per 30-min period at 20kW
     
     // MARK: - Run Analysis
     
+    /// The analysis that's running, and its config: a second caller with the same config waits for it.
+    private var running: (config: AnalysisConfig, task: Task<BargainHunterResult?, Never>)?
+
     func analyzeImports(config: AnalysisConfig, latestCompleteDataDate: Date? = nil) async -> BargainHunterResult? {
+        if let running, running.config == config {
+            return await running.task.value
+        }
+        let task = Task { await self.runAnalysis(config: config, latestCompleteDataDate: latestCompleteDataDate) }
+        running = (config, task)
+        let result = await task.value
+        if running?.config == config { running = nil }
+        return result
+    }
+
+    private func runAnalysis(config: AnalysisConfig, latestCompleteDataDate: Date?) async -> BargainHunterResult? {
         isAnalyzing = true
         error = nil
         progress = "Loading data..."
@@ -52,31 +67,71 @@ class BargainHunterAnalysis: ObservableObject {
         // Use latestCompleteDataDate if available, otherwise fall back to yesterday
         let endDate = latestCompleteDataDate ?? calendar.date(byAdding: .day, value: -1, to: Date())!
         let startDate = calendar.date(byAdding: .day, value: -config.analysisWindowDays, to: endDate)!
-        
-        // Fetch all records
-        progress = "Fetching records..."
-        let allRecords = dataStore.fetchActions(siteId: config.siteId, from: startDate, to: endDate)
-        print("🏷️ Bargain Hunter: loaded \(allRecords.count) records")
-        
-        guard !allRecords.isEmpty else {
+
+        // Off the main thread, like Decision Efficiency: loading and decoding every record
+        // on the main thread can trip iOS's 10-second watchdog (1.4 (19), docs/testflight.md).
+        let outcome: AnalysisOutcome
+        if let queue = dataStore.dbQueue {
+            outcome = await Task.detached(priority: .utility) { [self] in
+                self.compute(queue: queue, config: config, startDate: startDate, endDate: endDate)
+            }.value
+        } else {
+            outcome = .noData
+        }
+
+        switch outcome {
+        case .noData:
             error = "No data available for analysis"
             isAnalyzing = false
             return nil
+        case .noImports:
+            error = "No imports found in data"
+            isAnalyzing = false
+            return nil
+        case .result(let result):
+            self.result = result
+            self.progress = "Complete"
+            self.isAnalyzing = false
+            cacheResult(result, config: config)
+            return result
+        }
+    }
+
+    nonisolated enum AnalysisOutcome: Sendable {
+        case noData
+        case noImports
+        case result(BargainHunterResult)
+    }
+
+    /// The whole analysis, off the main thread. Touches no published state.
+    nonisolated func compute(queue: DatabaseQueue, config: AnalysisConfig, startDate: Date, endDate: Date) -> AnalysisOutcome {
+        let started = Date()
+        let allRecords = PowstonDataStore.readActions(queue: queue, siteId: config.siteId, from: startDate, to: endDate)
+        let read = Date()
+        let outcome = compute(records: allRecords, config: config, startDate: startDate, endDate: endDate)
+        print("🏷️ Bargain Hunter timing: \(allRecords.count) records, read \(Int(read.timeIntervalSince(started) * 1000)) ms, analysis \(Int(Date().timeIntervalSince(read) * 1000)) ms")
+        return outcome
+    }
+
+    /// The analysis of records already loaded (also what the tests call).
+    nonisolated func compute(records allRecords: [ActionRecord], config: AnalysisConfig, startDate: Date, endDate: Date) -> AnalysisOutcome {
+        assert(!Thread.isMainThread, "Bargain Hunter must not run on the main thread")
+        // Fetch all records
+        print("🏷️ Bargain Hunter: loaded \(allRecords.count) records")
+        
+        guard !allRecords.isEmpty else {
+            return .noData
         }
         
         // Extract imports with forecast context
-        progress = "Parsing imports..."
         let imports = extractImports(from: allRecords, config: config)
         print("🏷️ Found \(imports.count) imports")
         
         guard !imports.isEmpty else {
-            error = "No imports found in data"
-            isAnalyzing = false
-            return nil
+            return .noImports
         }
         
         // Analyze each import
-        progress = "Analyzing import timing..."
         let analyzedImports = imports.map { analyzeImport($0, config: config) }
         
         // Diagnostic logging
@@ -100,7 +155,6 @@ class BargainHunterAnalysis: ObservableObject {
         }
         
         // Categorize
-        progress = "Categorizing results..."
         let expensiveImports = analyzedImports.filter { $0.isExpensive }
         let cheapImports = analyzedImports.filter { !$0.isExpensive }
 
@@ -164,14 +218,7 @@ class BargainHunterAnalysis: ObservableObject {
             grade: grade
         )
         
-        self.result = result
-        self.progress = "Complete"
-        self.isAnalyzing = false
-        
-        // Cache the result
-        cacheResult(result, config: config)
-        
-        return result
+        return .result(result)
     }
     
     // MARK: - Cache Management
@@ -199,7 +246,7 @@ class BargainHunterAnalysis: ObservableObject {
     
     // MARK: - Extract Imports
 
-    private func extractImports(from records: [ActionRecord], config: AnalysisConfig) -> [ImportContext] {
+    nonisolated private func extractImports(from records: [ActionRecord], config: AnalysisConfig) -> [ImportContext] {
         return records.compactMap { record -> ImportContext? in
             // Must be an import with meaningful energy
             guard record.isImport,
@@ -256,7 +303,7 @@ class BargainHunterAnalysis: ObservableObject {
     
     // MARK: - Analyze Single Import
     
-    private func analyzeImport(_ context: ImportContext, config: AnalysisConfig) -> AnalyzedImport {
+    nonisolated private func analyzeImport(_ context: ImportContext, config: AnalysisConfig) -> AnalyzedImport {
         var result = AnalyzedImport(context: context)
         
         // Check if expensive
@@ -328,7 +375,7 @@ class BargainHunterAnalysis: ObservableObject {
     
     // MARK: - Build Breakdown
     
-    private func buildBreakdown(expensiveImports: [AnalyzedImport]) -> BargainHunterBreakdown {
+    nonisolated private func buildBreakdown(expensiveImports: [AnalyzedImport]) -> BargainHunterBreakdown {
         var bestN = CategoryStats()
         var deadline = CategoryStats()
         var forecastMiss = CategoryStats()
@@ -375,7 +422,7 @@ class BargainHunterAnalysis: ObservableObject {
     /// The naive approach marks every import that individually could have waited, but the cheap
     /// periods have limited capacity. Per day: count cheap non-import periods before deadline,
     /// then only the N most expensive "could wait" imports count as real savings.
-    private func calculateCapacityAdjustedSavings(
+    nonisolated private func calculateCapacityAdjustedSavings(
         bestNFailures: [AnalyzedImport],
         allRecords: [ActionRecord],
         config: AnalysisConfig
@@ -425,7 +472,7 @@ class BargainHunterAnalysis: ObservableObject {
 
     // MARK: - By Hour Analysis
     
-    private func analyzeByHour(expensiveImports: [AnalyzedImport], config: AnalysisConfig) -> [HourStats] {
+    nonisolated private func analyzeByHour(expensiveImports: [AnalyzedImport], config: AnalysisConfig) -> [HourStats] {
         var calendar = Calendar.current
         calendar.timeZone = config.timezone
         
@@ -460,7 +507,7 @@ class BargainHunterAnalysis: ObservableObject {
     
     // MARK: - By Priority Analysis
     
-    private func analyzeByPriority(expensiveImports: [AnalyzedImport]) -> [PriorityStats] {
+    nonisolated private func analyzeByPriority(expensiveImports: [AnalyzedImport]) -> [PriorityStats] {
         var byPriority: [Int: (count: Int, totalPrice: Double, totalSoc: Double, reasons: [String: Int])] = [:]
         
         for imp in expensiveImports {
@@ -491,7 +538,7 @@ class BargainHunterAnalysis: ObservableObject {
     
     // MARK: - Grade Calculation
 
-    private func calculateGrade(totalImports: Int, bestNFailures: Int, deadlinePressure: Int) -> (Int, String) {
+    nonisolated private func calculateGrade(totalImports: Int, bestNFailures: Int, deadlinePressure: Int) -> (Int, String) {
         guard totalImports > 0 else { return (100, "A") }
         
         // Grade based on AVOIDABLE mistakes only:
@@ -519,7 +566,7 @@ class BargainHunterAnalysis: ObservableObject {
     
     // MARK: - Convert to Sample
     
-    private func toBargainHunterSample(_ analyzed: AnalyzedImport) -> BargainHunterSample {
+    nonisolated private func toBargainHunterSample(_ analyzed: AnalyzedImport) -> BargainHunterSample {
         BargainHunterSample(
             timestamp: analyzed.context.timestamp,
             buyPrice: analyzed.context.buyPrice,
@@ -537,7 +584,7 @@ class BargainHunterAnalysis: ObservableObject {
 
 // MARK: - Supporting Types
 
-private struct ImportContext {
+nonisolated private struct ImportContext {
     let timestamp: Date
     let buyPrice: Double
     let energyKwh: Double
@@ -559,7 +606,7 @@ private struct ImportContext {
     }
 }
 
-private struct AnalyzedImport {
+nonisolated private struct AnalyzedImport {
     let context: ImportContext
     var isExpensive: Bool = false
     var category: ImportCategory = .cheap
@@ -570,7 +617,7 @@ private struct AnalyzedImport {
     var overpaidCents: Double = 0
 }
 
-enum ImportCategory: String, Codable, Sendable {
+nonisolated enum ImportCategory: String, Codable, Sendable {
     case cheap = "cheap"
     case bestNFailure = "best_n_failure"
     case deadlinePressure = "deadline_pressure"
@@ -610,7 +657,7 @@ enum ImportCategory: String, Codable, Sendable {
 
 // MARK: - Result Types
 
-struct BargainHunterResult: Codable, Sendable {
+nonisolated struct BargainHunterResult: Codable, Sendable {
     let config: AnalysisConfig
     let analysisDate: Date
     let dateRange: DateInterval
@@ -645,7 +692,7 @@ struct BargainHunterResult: Codable, Sendable {
     }
 }
 
-struct BargainHunterBreakdown: Codable, Sendable {
+nonisolated struct BargainHunterBreakdown: Codable, Sendable {
     let bestNFailures: CategoryStats
     let deadlinePressure: CategoryStats
     let forecastMiss: CategoryStats
@@ -656,14 +703,14 @@ struct BargainHunterBreakdown: Codable, Sendable {
     }
 }
 
-struct CategoryStats: Codable, Sendable {
+nonisolated struct CategoryStats: Codable, Sendable {
     var count: Int = 0
     var totalKwh: Double = 0
     var totalCostCents: Double = 0
     var overpaidCents: Double = 0
 }
 
-struct BargainHunterSample: Codable, Sendable, Identifiable {
+nonisolated struct BargainHunterSample: Codable, Sendable, Identifiable {
     var id: Date { timestamp }
     
     let timestamp: Date
@@ -687,7 +734,7 @@ struct BargainHunterSample: Codable, Sendable, Identifiable {
     }
 }
 
-struct HourStats: Codable, Sendable, Identifiable {
+nonisolated struct HourStats: Codable, Sendable, Identifiable {
     var id: Int { hour }
     
     let hour: Int
@@ -707,7 +754,7 @@ struct HourStats: Codable, Sendable, Identifiable {
     }
 }
 
-struct PriorityStats: Codable, Sendable, Identifiable {
+nonisolated struct PriorityStats: Codable, Sendable, Identifiable {
     var id: Int { priority }
     
     let priority: Int
@@ -719,7 +766,7 @@ struct PriorityStats: Codable, Sendable, Identifiable {
 
 // MARK: - Formatted Report
 
-extension BargainHunterResult {
+nonisolated extension BargainHunterResult {
     
     func formattedReport() -> String {
         var lines: [String] = []

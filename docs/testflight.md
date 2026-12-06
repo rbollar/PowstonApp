@@ -45,6 +45,43 @@ Rick, 2026-12-06: "the phone is connected to this mac". The log came off the iPh
   xcrun devicectl device copy from --device <udid> --domain-type systemCrashLogs --source Retired/<file>.ips --destination <file>
   ```
 
+### The fix (for build 20)
+
+Rick, 2026-12-06, choosing among "move the analysis off the main thread and keep the card", "hide the card in store builds" and "submit 19 as it is": "1".
+
+- **Decision Efficiency and Bargain Hunter** (`DecisionEfficiencyAnalysis.swift`, `BargainHunterAnalysis.swift`) each split into a main-actor wrapper and a `nonisolated` `compute`.
+  - The wrapper keeps the published state and the UserDefaults cache.
+  - `compute` runs in `Task.detached(priority: .utility)`, and Debug builds assert it isn't on the main thread.
+  - It reads with `PowstonDataStore.readActions(queue:…)`, `fetchActions`' body moved verbatim into a `nonisolated static`, since a GRDB `DatabaseQueue` can be read from any thread.
+  - Bargain Hunter had the same pattern (main-actor fetch plus `decisionValues` per record) in the same Action Items refresh.
+- **Decode once:** `ActionRecord.decisionValues` runs `JSONDecoder` over the whole `values_json` on every read. Decision Efficiency now decodes each record once and hands the values to the `hasForecastData` count and to the missed and achieved passes. The pass bodies are otherwise unchanged.
+- **One run at a time:** a second caller with the same config (the Dashboard card and the full view share `ActionItemsEngine`) waits for the run already in flight.
+- **Isolation (default MainActor):**
+  - `ActionRecord`, its GRDB extension, `DecisionValues` and its private helpers, `AnalysisConfig`, the result types, and `Array<Double>.average` are `nonisolated`.
+  - `ActionRecord.init(from: InverterAction)` and `AnalysisConfig.from(site:)` stay `@MainActor`.
+  - The Studio build has no warnings in these files. Its only new warning is a linker note from incremental derived data.
+- **Suspension:** the database isn't in WAL mode. GRDB's suspension (`checkForSuspensionViolation`) aborts every statement on a suspended database except those that release locks, reads included. So a background read in flight when iOS suspends the app is interrupted instead of holding a lock, and 0xdead10cc stays fixed. That read comes back empty, so the analysis returns nil. `ActionItemsEngine` then leaves that source's items out without a message, and caches the result for 5 minutes. Accepted for now (open item).
+- **Serial queue:** a `DatabaseQueue` runs one access at a time, so a main-actor database call made during the background read waits for that read to finish. That's bounded by the read alone, which is no worse than before, but the main thread can still wait briefly.
+- **Timing log:** each `compute(queue:)` prints `… timing: N records, read X ms, analysis Y ms`, so a device run gives numbers.
+- **Progress text:** the wrapper shows the existing "Loading data..." instead of the per-step strings, because the steps now run where they can't update published state.
+- **Tests:** `PowstonTests/AnalysisOffMainTests.swift`, the first real tests. Six Swift Testing tests run both analyses detached on fixture records:
+  - counts;
+  - the 100-forecast minimum;
+  - no data;
+  - no imports;
+  - one that pairs each record with its own decoded values. Interleaved floors of 10 and 58 give exactly 30 missed and 60 achieved exports, and each opportunity carries its own row's floor.
+
+  Nothing tests `runAnalysis`'s hop to the detached task. The device run is the proof.
+- **Studio checks:**
+  - `offmain1`: green, but with new isolation warnings.
+  - `offmain2`: all PASS.
+  - `offmain3`: the pairing test didn't compile (`achievedOpportunities` is optional).
+  - `offmain4`: all PASS, with no warnings in the changed files. "Test run with 7 tests in 2 suites passed", which is the six new tests plus the template `example()`.
+- **Still to prove:** on Rick's phone with real data, open the app and leave it within 30 seconds, a few times.
+- **Open:**
+  - The same main-thread fetch remains in `HistoryView` (line 184), `SavingsBreakdownAnalysis` (line 204) and `ArbitrageAnalysis` (line 52). They're not part of this crash; fix them later.
+  - An interrupted background read silently drops Action Items sources for 5 minutes.
+
 ## 1.4 store listing fact-check (2026-12-06)
 
 Bollar Apps drafted the 1.4 store text in `~/Developer/Bollar_Apps/powston-1.4-store-listing/`. Checked against the code at bfa2e83 and App Store Connect (read-only):

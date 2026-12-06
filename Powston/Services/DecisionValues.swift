@@ -10,7 +10,7 @@ import Foundation
 
 // MARK: - Decision Values (Parsed from values JSON)
 
-struct DecisionValues: Codable, Sendable {
+nonisolated struct DecisionValues: Codable, Sendable {
     
     // MARK: - Forecasts (raw, undiscounted - 24 hourly values)
     
@@ -205,11 +205,11 @@ struct DecisionValues: Codable, Sendable {
 
 // MARK: - Nested Decision Structures
 
-private struct DecisionsWrapper: Codable {
+nonisolated private struct DecisionsWrapper: Codable {
     let decisions: [Decision]
 }
 
-private struct Decision: Codable {
+nonisolated private struct Decision: Codable {
     let reason: String?
     let wanted: String?
     let priority: Int?
@@ -218,7 +218,7 @@ private struct Decision: Codable {
     let action: String?
 }
 
-private struct DecisionNestedValues: Codable {
+nonisolated private struct DecisionNestedValues: Codable {
     let activeFloor: Double?
     let exportBudgetKwh: Double?
     let bestBuyThreshold: Double?
@@ -242,7 +242,7 @@ private struct DecisionNestedValues: Codable {
 
 // MARK: - ActionRecord Extension
 
-extension ActionRecord {
+nonisolated extension ActionRecord {
     
     /// Parse decision values from stored valuesJson
     var decisionValues: DecisionValues? {

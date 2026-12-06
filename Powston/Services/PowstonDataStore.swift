@@ -1503,7 +1503,18 @@ class PowstonDataStore: ObservableObject {
         action: String? = nil
     ) -> [ActionRecord] {
         guard let db = dbQueue else { return [] }
-        
+        return Self.readActions(queue: db, siteId: siteId, from: startDate, to: endDate, action: action)
+    }
+
+    /// fetchActions without the main actor, for analyses that run off the main thread.
+    /// A GRDB DatabaseQueue can be read from any thread.
+    nonisolated static func readActions(
+        queue db: DatabaseQueue,
+        siteId: Int,
+        from startDate: Date,
+        to endDate: Date,
+        action: String? = nil
+    ) -> [ActionRecord] {
         do {
             return try db.read { db in
                 var sql = """

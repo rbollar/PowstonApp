@@ -10,7 +10,7 @@ import Foundation
 
 // MARK: - Action Record (Persisted)
 
-struct ActionRecord: Codable, Sendable {
+nonisolated struct ActionRecord: Codable, Sendable {
     var id: Int
     var inverterId: Int
     var siteId: Int
@@ -131,7 +131,7 @@ struct ActionRecord: Codable, Sendable {
     
     // MARK: - Init from InverterAction
     
-    init(from action: InverterAction, siteId: Int) {
+    @MainActor init(from action: InverterAction, siteId: Int) {
         self.id = action.id
         self.inverterId = action.inverterId
         self.siteId = siteId
@@ -203,7 +203,7 @@ struct ActionRecord: Codable, Sendable {
 
 // MARK: - Analysis Configuration
 
-struct AnalysisConfig: Codable, Hashable, Sendable {
+nonisolated struct AnalysisConfig: Codable, Hashable, Sendable {
     let siteId: Int
     let batteryCapacityKWh: Double
     let batteryEfficiency: Double

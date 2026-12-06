@@ -1,6 +1,6 @@
 import GRDB
 
-extension ActionRecord: FetchableRecord, PersistableRecord {
+nonisolated extension ActionRecord: FetchableRecord, PersistableRecord {
     static let databaseTableName = "action_records"
     
     enum DBColumns: String, ColumnExpression {
