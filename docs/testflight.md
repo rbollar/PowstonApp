@@ -11,7 +11,7 @@ Asked by the Bollar Apps session: is 1.4 (19) ready for the App Store? Nothing w
 - **Versions in the project:** iPhone app, widget, watch app and watch widget are 1.4 (19). tvOS is 1.0 (4), and Top Shelf is 1.0 (1) under `com.bollar.PowstonTV.PowstonTopShelf`.
 - **`-AskProbe`:** both uses (`AskView.swift`, `DashboardView.swift`) are inside `#if DEBUG`. The Release binary hasn't been checked for the string.
 - **Privacy manifest:** the repo has no `PrivacyInfo.xcprivacy`. Ask Rick whether the upload emails for 15–19 carried ITMS-91053.
-- **Git:** b01bbc6 isn't on GitHub `origin`. `git fetch gitea` returns "Repository not found", so `gitea/main` is a stale local ref.
+- **Git:** gitea works again: `rick/powston-app` on harriet's gitea. HTTPS had failed with "Repository not found" because this Mac had no gitea login. Since 2026-12-06 the keychain holds the token "mac-mini-dev-sessions" (scope write:repository) for the Gitea user `dev-push`, a collaborator on powston-app and TrueOffset only. `.git/config` sets `credential.https://gitea.bollar.com.username dev-push`. Rick approved pushing to GitHub and gitea, and both are at 6dbecf8.
 
 ## Status (2026-11-13)
 
