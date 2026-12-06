@@ -18,6 +18,33 @@ Asked by the Bollar Apps session: is 1.4 (19) ready for the App Store? Nothing w
 - **1.3 (11), iPhone: prepared, not uploaded.** It carries the October work (`docs/api-review-2026-10.md`: Amber, Battery ROI, Data Diagnosis, Tuning extras, P2P labels) plus the Debug-only guard below. It goes to **Internal Testing** first, so it can be tried on a device before any external group.
 - Rick, 2026-11-13, on the plan "1.3 (11); commit the October work and send it to Internal Testing only; limit the developer option to debug builds; push secret as its own job; iPhone first; build on the build box after checking with deeplog-01": "I basically agree … Agree with the other decisions."
 
+## Build 19 crash, 2026-12-01: main-thread watchdog (0x8BADF00D)
+
+Rick, 2026-12-06: "the phone is connected to this mac". The log came off the iPhone with `devicectl`. The TestFlight feedback "Opened and swiped away" (2026-12-02) points to it. It's the only Powston crash log on the phone.
+
+- **Log:** `Retired/Powston-2026-12-01-111134.ips`, 1.4 (19), iPhone19,7, iOS 27.3 beta (24C5049f), slice UUID `9314FFB3-4F2E-3730-AD83-7062797F7E75`. It was launched at 11:11:00 and killed at 11:11:34 (+13:00).
+- **Termination:** FRONTBOARD `0x8BADF00D`, "scene-update watchdog transgression … exhausted real (wall clock) time allowance of 10.00 seconds", ProcessVisibility Background. This is **not** the old 0xdead10cc file-lock crash: there are no other Powston crash logs on the phone since the GRDB suspension fix (1.3 (14)).
+- **Main thread, symbolicated** with the build box's `~/dsyms/powston/1.4-b19/Powston.app.dSYM` (UUID matches):
+  - `ActionItemsView.refresh(force:)` (ActionItemsView.swift:297)
+  - → `ActionItemsEngine.refreshActionItems` (ActionItemsEngine.swift:79)
+  - → `collectFromDecisionEfficiency` (:215)
+  - → `DecisionEfficiencyAnalysis.analyzeDecisionEfficiency` (DecisionEfficiencyAnalysis.swift:99)
+  - → `analyzeMissedOpportunities`
+  - → Foundation `JSONDecoder.decode`
+  - → `JSONScanner`
+- **Cause:** `DecisionEfficiencyAnalysis` is `@MainActor`. It analyzes every action record synchronously and keeps its result as JSON in UserDefaults (`getCachedResult` decodes it on the main thread). When the app went to the background in the middle of it, the main thread couldn't answer the scene update within 10 s.
+- **Not gated:** the Action Items card (`ActionItemsDashboardCard`) is on the Dashboard in Release, in four places in `DashboardView.swift`. Only the Strategy card on Decisions is behind the Debug-only Experimental Features switch.
+- **Symbolicate:**
+  ```
+  ssh admin@10.0.0.2 'xcrun atos -arch arm64 -o ~/dsyms/powston/1.4-b19/Powston.app.dSYM/Contents/Resources/DWARF/Powston -l 0x100000000 -i 0x100<offset in hex> …'
+  ```
+  The offsets are the `imageOffset` of the Powston frames in the .ips JSON.
+- **Get crash logs off the phone:**
+  ```
+  xcrun devicectl device info files --device <udid> --domain-type systemCrashLogs | grep Powston
+  xcrun devicectl device copy from --device <udid> --domain-type systemCrashLogs --source Retired/<file>.ips --destination <file>
+  ```
+
 ## 1.4 store listing fact-check (2026-12-06)
 
 Bollar Apps drafted the 1.4 store text in `~/Developer/Bollar_Apps/powston-1.4-store-listing/`. Checked against the code at bfa2e83 and App Store Connect (read-only):
