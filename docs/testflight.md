@@ -1,5 +1,18 @@
 # TestFlight: Energy Controller for Powston
 
+## App Store readiness check (2026-12-06, read-only)
+
+Asked by the Bollar Apps session: is 1.4 (19) ready for the App Store? Nothing was uploaded or submitted.
+
+- **Build 19:** `VALID`. Beta App Review is `APPROVED` (submitted 2026-11-13). It's `IN_BETA_TESTING` for both internal and external groups, and it expires 2027-02-11. Builds 14–18 are expired. The "WAITING_FOR_BETA_REVIEW" entries below are out of date.
+- **App Store versions:** only iOS 1.2 and 1.0 and tvOS 1.0 exist, all `READY_FOR_SALE`. There's no 1.4 version yet. 1.3 never reached the store, so 1.4's What's New has to cover the 1.3 (14) list as well as Ask.
+- **A crash on 19:** a TestFlight crash report from 2026-12-02 (iPhone19,7, iOS 27.3) says "Opened and swiped away". `GET /betaFeedbackCrashSubmissions/{id}/crashLog` returns 404, so the API has no log for it and the cause is unknown. Check Xcode Organizer or the device.
+- **China:** `CHN` is `CANNOT_SELL` (175 territories listed). AUS, NZL and USA are available. Recipe: `GET https://api.appstoreconnect.apple.com/v2/appAvailabilities/6757072169/territoryAvailabilities?limit=200&include=territory` (v2, so not through `req`, which adds `/v1`).
+- **Versions in the project:** iPhone app, widget, watch app and watch widget are 1.4 (19). tvOS is 1.0 (4), and Top Shelf is 1.0 (1) under `com.bollar.PowstonTV.PowstonTopShelf`.
+- **`-AskProbe`:** both uses (`AskView.swift`, `DashboardView.swift`) are inside `#if DEBUG`. The Release binary hasn't been checked for the string.
+- **Privacy manifest:** the repo has no `PrivacyInfo.xcprivacy`. Ask Rick whether the upload emails for 15–19 carried ITMS-91053.
+- **Git:** b01bbc6 isn't on GitHub `origin`. `git fetch gitea` returns "Repository not found", so `gitea/main` is a stale local ref.
+
 ## Status (2026-11-13)
 
 - **1.3 (11), iPhone: prepared, not uploaded.** It carries the October work (`docs/api-review-2026-10.md`: Amber, Battery ROI, Data Diagnosis, Tuning extras, P2P labels) plus the Debug-only guard below. It goes to **Internal Testing** first, so it can be tried on a device before any external group.
