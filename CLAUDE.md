@@ -8,25 +8,14 @@ Powston is a multi-platform Swift app for smart energy management and battery in
 
 ## Build Commands
 
+Builds and tests run on the Studio through `Scripts/studio_check.sh`. Don't run xcodebuild on the Mac mini. Releases still sign and upload on the build box (`docs/testflight.md`).
+
 ```bash
-# Build iOS app
-xcodebuild -scheme Powston -configuration Debug
-
-# Build for iOS simulator
-xcodebuild -scheme Powston -destination 'platform=iOS Simulator,name=iPhone 15'
-
-# Build Watch app
-xcodebuild -scheme "PowstonWatch Watch App" -configuration Debug
-
-# Build tvOS app
-xcodebuild -scheme PowstonTV -configuration Debug
-
-# Run tests
-xcodebuild test -scheme Powston
-
-# Run specific test target
-xcodebuild test -scheme Powston -only-testing PowstonTests
+# Commit first: the script checks a commit, not the working tree.
+Scripts/studio_check.sh <name> [<commit>, default HEAD]
 ```
+
+It builds the iOS app (with the watch app embedded), the watch app and the tvOS app (`-target PowstonTV`: there's no shared scheme). It runs the Powston scheme's tests on a fresh iPhone 17 on iOS 27.0 and launches the watch app on a fresh watchOS 27.0 simulator. It prints `key=PASS|FAIL` lines and exits 1 on any failure. It shares DeepLog's Studio locks and memory gates, so a run can wait a long time: don't loosen them. Details: `docs/studio-checks.md`.
 
 ## Target Structure
 
