@@ -92,6 +92,7 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         
         // Store token for later use
         UserDefaults.standard.set(token, forKey: "apns_device_token")
+        NotificationCenter.default.post(name: .apnsDeviceTokenDidUpdate, object: nil)
         
         // Copy to clipboard in debug builds for easy testing
         #if DEBUG

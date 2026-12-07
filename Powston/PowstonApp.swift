@@ -32,6 +32,13 @@ struct PowstonApp: App {
                         .zIndex(1)
                 }
             }
+            // Re-register for price alerts at launch (see PushNotificationService.refreshRegistrationIfNeeded).
+            .onReceive(NotificationCenter.default.publisher(for: .apnsDeviceTokenDidUpdate)) { _ in
+                Task { await PushNotificationService.shared.refreshRegistrationIfNeeded(api: api) }
+            }
+            .onChange(of: api.selectedSite?.id) {
+                Task { await PushNotificationService.shared.refreshRegistrationIfNeeded(api: api) }
+            }
             .onAppear {
                 // Configure DataStore with API reference
                 PowstonDataStore.shared.configure(api: api)

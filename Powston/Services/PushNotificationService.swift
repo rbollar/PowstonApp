@@ -141,6 +141,36 @@ class PushNotificationService {
         }
     }
     
+    // MARK: - Launch re-registration
+
+    /// The token and site last registered this launch, so a data refresh doesn't register again.
+    private var lastRefreshKey: String?
+
+    /// Re-registers with the push server while price alerts are on: once per launch, and again
+    /// when the APNs token or the selected site changes. The server's subscriber list then
+    /// fills back in as people open the app, so losing it doesn't silently stop alerts.
+    /// With alerts off it sends nothing (turning them off already unregisters).
+    func refreshRegistrationIfNeeded(api: PowstonAPI) async {
+        guard let key = Self.refreshKey(
+            alertsEnabled: UserDefaults.standard.bool(forKey: "price_alerts_enabled"),
+            deviceToken: NotificationManager.shared.getDeviceToken(),
+            siteId: api.selectedSite?.id,
+            lastKey: lastRefreshKey
+        ) else { return }
+        lastRefreshKey = key
+        if await !registerWithCurrentSettings(api: api) {
+            lastRefreshKey = nil  // try again on the next trigger
+        }
+    }
+
+    /// The key to register under, or nil when there's nothing to do: alerts off, no token or
+    /// site yet, or this token and site already registered this launch.
+    nonisolated static func refreshKey(alertsEnabled: Bool, deviceToken: String?, siteId: Int?, lastKey: String?) -> String? {
+        guard alertsEnabled, let deviceToken, !deviceToken.isEmpty, let siteId else { return nil }
+        let key = "\(deviceToken)|\(siteId)"
+        return key == lastKey ? nil : key
+    }
+
     /// Convenience method using current settings
     func registerWithCurrentSettings(api: PowstonAPI) async -> Bool {
         guard let token = NotificationManager.shared.getDeviceToken() else {
@@ -204,4 +234,9 @@ class PushNotificationService {
             spikeThreshold: spikeThreshold
         )
     }
+}
+
+extension Notification.Name {
+    /// Posted after APNs gives the app a device token (stored as "apns_device_token").
+    static let apnsDeviceTokenDidUpdate = Notification.Name("apnsDeviceTokenDidUpdate")
 }
