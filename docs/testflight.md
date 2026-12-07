@@ -101,6 +101,13 @@ Bollar Apps drafted the 1.4 store text in `~/Developer/Bollar_Apps/powston-1.4-s
 
 ## Builds sent (2026-11-13)
 
+- **1.4 (21), 2026-12-08:** the Decisions trace summary fix (bc12735, which the 1.4 Decisions screenshot shows; see `docs/store-screenshots.md`) and re-registering with the push server at launch while price alerts are on (e1814cf). Rick: "Yes to your questions" on "push bc12735, then bump to build 21, upload it to Internal Testing through the build box, and write up docs/store-screenshots.md" and on committing the re-registration change. Internal Testing only: no external groups, no beta review.
+  - Studio check `build21` on 63b7c52: all PASS (17 tests).
+  - Shipped as for 20, from `git archive 63b7c52` into a fresh `~/powston` (20's copy is `~/powston.b20`). Xcode 27A9275, iphoneos27.1 SDK, dSYMs in `~/dsyms/powston/1.4-b21`.
+  - Status: VALID 07:09 Brisbane; build id c4e668bb-4613-4866-b2f9-ac5eb12c9870. "No non-exempt encryption"; What to Test has a "1.4 (21)" section (Decisions trace, price alerts), then 20's crash fix and the 1.4 (19) and 1.3 (14) lists. Added to Internal Testing: IN_BETA_TESTING. External state READY_FOR_BETA_SUBMISSION, not submitted.
+  - Not yet attached to the 1.4 App Store version, which still has 20. Attaching 21, External Testing, and submission wait for Rick.
+  - A real push re-registration can only be seen on a TestFlight build (only the build box writes the push secret): open 21 with price alerts on and check the push server log for a register from the device.
+
 - **1.4 (20), 2026-12-07:** the build 19 crash fix (e88e7b5) and privacy manifests (cfad5d3). Rick: "yes" to "Bump to build 20, add the privacy declaration file, and upload to Internal Testing only?" Internal Testing only: no external groups, no beta review, until Rick's device test passes (open the app and leave within 30 s, a few times).
   - Studio check `build20` on cfad5d3: all PASS.
   - Status: VALID 13:44 Brisbane; build id 54374efc-a8d0-49c3-9e39-2a80ddf24204. "No non-exempt encryption", What to Test set (a "1.4 (20)" line asking testers to open the app and leave within 30 s a few times, then the 1.4 (19) and 1.3 (14) lists), added to the Internal Testing group: IN_BETA_TESTING. External state READY_FOR_BETA_SUBMISSION, not submitted.
