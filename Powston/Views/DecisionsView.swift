@@ -353,27 +353,8 @@ struct DecisionsView: View {
         .accessibilityLabel("Decision reason: \(d.reason ?? "No reason provided")")
     }
 
-    // Add helper function after reasonCard:
     func decisionTraceSummary(_ reason: String?) -> String {
-        guard let reason = reason, !reason.isEmpty else {
-            return "No decision data"
-        }
-        
-        let components = reason.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
-        let blockedCount = components.filter { $0.contains("blocked") }.count
-        
-        // Find the selected priority (one without "blocked")
-        if let selected = components.first(where: { !$0.contains("blocked") }) {
-            // Extract priority identifier (e.g., "P1: Auto")
-            if let colonIndex = selected.firstIndex(of: ":") {
-                let prefix = selected.prefix(upTo: colonIndex)
-                let afterColon = selected.suffix(from: selected.index(after: colonIndex)).trimmingCharacters(in: .whitespaces)
-                let action = afterColon.components(separatedBy: "(").first?.trimmingCharacters(in: .whitespaces) ?? afterColon
-                return "\(blockedCount) blocked → \(prefix): \(action)"
-            }
-        }
-        
-        return "\(blockedCount) priorities evaluated"
+        DecisionTraceSummary.summary(reason)
     }
 
     
@@ -874,4 +855,33 @@ struct DecisionsChart: View {
 #Preview {
     DecisionsView()
         .environmentObject(PowstonAPI())
+}
+
+/// One-line summary of a decision reason for the Decision Reasons Trace card.
+/// Reasons are "|"-separated parts. Older controllers send parts like "P50: Export (…) blocked"
+/// and "P1: Auto (…)"; current ones send "✅ default→auto | ℹ️ P91: auto_soc98%_tgt95%→auto | … | final:auto".
+nonisolated enum DecisionTraceSummary {
+    static func summary(_ reason: String?) -> String {
+        guard let reason, !reason.isEmpty else {
+            return "No decision data"
+        }
+
+        let components = reason.components(separatedBy: "|").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        let blockedCount = components.filter { $0.contains("blocked") }.count
+
+        // The selected priority is the first "P<number>:" part that isn't blocked; anything before
+        // the "P" (a status emoji) is dropped.
+        for component in components where !component.contains("blocked") {
+            guard let match = component.range(of: #"\bP\d+\s*:"#, options: .regularExpression) else { continue }
+            let priority = component[match].dropLast().trimmingCharacters(in: .whitespaces)
+            let detail = component[match.upperBound...].trimmingCharacters(in: .whitespaces)
+            // "Auto (reason)" names its action before the bracket; "auto_soc98%_tgt95%→auto" after the last arrow.
+            let named = detail.components(separatedBy: "(").first ?? detail
+            let action = (named.range(of: "→", options: .backwards).map { named[$0.upperBound...] } ?? Substring(named))
+                .trimmingCharacters(in: .whitespaces)
+            return action.isEmpty ? "\(blockedCount) blocked → \(priority)" : "\(blockedCount) blocked → \(priority): \(action)"
+        }
+
+        return "\(blockedCount) priorities evaluated"
+    }
 }
