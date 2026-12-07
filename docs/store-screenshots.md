@@ -1,10 +1,15 @@
-# App Store screenshots: 1.4, iPhone 6.9" (APP_IPHONE_69)
+# App Store screenshots: 1.4, iPhone 6.9" (1320 × 2868)
 
 ## Status (2026-12-08)
 
 - **Six frames captured**, 1320 × 2868, from Rick's own site (65) running live (not demo mode). They sit in
   `Screenshots/1.4/en-US/APP_IPHONE_69/`, which is **not in git**: `/Screenshots/` is listed in `.git/info/exclude`
-  because the frames show real data. The Bollar Apps session uploads them once Rick approves the set.
+  because the frames show real data.
+- **Uploaded 2026-12-08** by the Bollar Apps session after Rick's "Yes" there. The six frames are in order in the 1.4 en-US
+  iPhone set, all COMPLETE, and build 21 is attached to 1.4. The ten 1.2 peer-to-peer frames are gone from 1.4. The watch
+  set and the live 1.2 version are unchanged. Submitting is Rick's.
+- **Display type:** App Store Connect's API has no `APP_IPHONE_69`. 1320 × 2868 frames go in `APP_IPHONE_67`, even
+  though the local folder is still named `APP_IPHONE_69`.
   1. `01-dashboard.png`: the Dashboard.
   2. `02-ask.png`: Ask, after tapping the starter question "What will my battery do tonight?". No keyboard.
   3. `03-prices.png`: Prices.
@@ -129,8 +134,6 @@ run.
 
 ## Open items
 
-- Rick approves the six frames; then the Bollar Apps session uploads them to the 1.4 version (APP_IPHONE_69).
-- Attach build 21 to 1.4 (in place of 20) so the Decisions card matches its screenshot.
 - Apple Watch Ultra frames weren't captured.
 - Controller Health could be reached in a future pass through a launch argument that opens it directly (throwaway
   only).

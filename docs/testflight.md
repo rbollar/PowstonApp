@@ -105,7 +105,7 @@ Bollar Apps drafted the 1.4 store text in `~/Developer/Bollar_Apps/powston-1.4-s
   - Studio check `build21` on 63b7c52: all PASS (17 tests).
   - Shipped as for 20, from `git archive 63b7c52` into a fresh `~/powston` (20's copy is `~/powston.b20`). Xcode 27A9275, iphoneos27.1 SDK, dSYMs in `~/dsyms/powston/1.4-b21`.
   - Status: VALID 07:09 Brisbane; build id c4e668bb-4613-4866-b2f9-ac5eb12c9870. "No non-exempt encryption"; What to Test has a "1.4 (21)" section (Decisions trace, price alerts), then 20's crash fix and the 1.4 (19) and 1.3 (14) lists. Added to Internal Testing: IN_BETA_TESTING. External state READY_FOR_BETA_SUBMISSION, not submitted.
-  - Not yet attached to the 1.4 App Store version, which still has 20. Attaching 21, External Testing, and submission wait for Rick.
+  - Attached to the 1.4 App Store version in place of 20 by the Bollar Apps session, with the six new screenshots, after Rick's "Yes" there (2026-12-08). External Testing and submission wait for Rick.
   - A real push re-registration can only be seen on a TestFlight build (only the build box writes the push secret): open 21 with price alerts on and check the push server log for a register from the device.
 
 - **1.4 (20), 2026-12-07:** the build 19 crash fix (e88e7b5) and privacy manifests (cfad5d3). Rick: "yes" to "Bump to build 20, add the privacy declaration file, and upload to Internal Testing only?" Internal Testing only: no external groups, no beta review, until Rick's device test passes (open the app and leave within 30 s, a few times).
