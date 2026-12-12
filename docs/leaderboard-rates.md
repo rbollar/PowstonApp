@@ -48,7 +48,7 @@ Delete the key file afterward. Without a key the endpoint returns 401. The spec 
 
 ## Open
 
-- Check the leaderboard on 1.4.1 (22), then decide on an App Store 1.4.1. 1.4 (21) is released, so App Store Connect won't take new 1.4 builds.
+- Rick, 2026-12-13, on 1.4.1 (22) on his iPhone: "Leaderboard is working." Open: external testing and an App Store 1.4.1. 1.4 (21) is released, so App Store Connect won't take new 1.4 builds.
 - The app doesn't use the new `cohort` ("sites like yours") option or `total_ranked`. Both may be worth using
   later.
 - Errors from the leaderboard fetch are still silent. A visible "couldn't load" state would have made this obvious.
