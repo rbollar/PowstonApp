@@ -441,7 +441,7 @@ class LeaderboardState: ObservableObject {
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else { return nil }
-            return try JSONDecoder().decode([RatesSiteDTO].self, from: data)
+            return RatesDecoding.rows(from: data)
         } catch { return nil }
     }
     
@@ -528,8 +528,8 @@ class LeaderboardState: ObservableObject {
         do {
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let httpResponse = response as? HTTPURLResponse, httpResponse.statusCode == 200 else { return nil }
-            let decoded = try JSONDecoder().decode([RatesSiteDTO].self, from: data)
-            return decoded.first
+            // Own-site stubs may come back beside the requested site: pick it by id.
+            return RatesDecoding.rows(from: data).first { $0.site_id == siteId }
         } catch { return nil }
     }
     
@@ -763,7 +763,7 @@ class LeaderboardState: ObservableObject {
     }
 }
 
-private struct RatesSiteDTO: Codable {
+nonisolated struct RatesSiteDTO: Codable {
     let site_id: Int
     let state: String
     let tariff: String
@@ -782,6 +782,47 @@ private struct RatesSiteDTO: Codable {
     let total_energy_exported: Double
     let start_time: String
     let end_time: String
+    /// Since Dec 2026, /api/rates flags each row; own sites excluded from the board are
+    /// appended as `eligible: false` stubs with only site_id and state.
+    let eligible: Bool?
+}
+
+/// Reads an /api/rates response. Rows are decoded one at a time, so a stub row (or any row
+/// missing a field) is dropped instead of failing the whole list, and rows marked
+/// `eligible: false` are left off the board.
+nonisolated enum RatesDecoding {
+    static func rows(from data: Data) -> [RatesSiteDTO] {
+        guard let decoded = try? JSONDecoder().decode(LossyArray<RatesSiteDTO>.self, from: data) else { return [] }
+        return decoded.elements.filter { $0.eligible != false }
+    }
+}
+
+/// A JSON array decoded element by element, skipping elements that don't decode.
+nonisolated struct LossyArray<Element: Decodable>: Decodable {
+    let elements: [Element]
+
+    init(from decoder: Decoder) throws {
+        var container = try decoder.unkeyedContainer()
+        var elements: [Element] = []
+        while !container.isAtEnd {
+            let index = container.currentIndex
+            if let element = try? container.decode(Element.self) {
+                elements.append(element)
+            } else if (try? container.decodeNil()) == true {
+                continue   // decodeNil steps past a null
+            } else {
+                _ = try? container.decode(Skip.self)
+                // A failed decode leaves the index where it was; stop rather than loop.
+                if container.currentIndex == index { break }
+            }
+        }
+        self.elements = elements
+    }
+
+    /// Decodes from any JSON value without reading it, to step past a bad element.
+    private struct Skip: Decodable {
+        init(from decoder: Decoder) throws {}
+    }
 }
 
 // MARK: - Dashboard Card

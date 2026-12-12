@@ -814,7 +814,8 @@ extension PowstonAPI {
         
         do {
             let (data, _) = try await URLSession.shared.data(for: request)
-            let rates = try JSONDecoder().decode([DailyRate].self, from: data)
+            // Rows one at a time: /api/rates appends own-site stubs (site_id and state only).
+            let rates = try JSONDecoder().decode(LossyArray<DailyRate>.self, from: data).elements.filter { $0.siteId == siteId }
             print("📊 Rates for \(dateStr): \(rates.count) records")
             return rates
         } catch {
