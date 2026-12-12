@@ -101,6 +101,12 @@ Bollar Apps drafted the 1.4 store text in `~/Developer/Bollar_Apps/powston-1.4-s
 
 ## Builds sent (2026-11-13)
 
+- **1.4.1 (22), 2026-12-13:** the leaderboard fix (29b9dae, `docs/leaderboard-rates.md`): Powston's `/api/rates` now appends unranked own sites as `eligible: false` stubs, which emptied the leaderboard in every build up to 1.4 (21). 1.4 (21) was already released on the App Store, so this is 1.4.1. Rick: "Let's prepare and ship a 1.4.1 to TF." Internal Testing only.
+  - Signed commits: the SSH agent was empty after the Mac restarted on 2026-12-12, so both commits were signed straight from the key file with `git -c user.signingkey=$HOME/.ssh/id_ed25519 commit …`, which Rick approved. No config changed. `ssh-add --apple-use-keychain ~/.ssh/id_ed25519` restores normal signing.
+  - Studio check `build22` on e39b7ed: all PASS (22 tests).
+  - Shipped as for 21, from `git archive e39b7ed` (21's copy is `~/powston.b21`). Xcode 27A9275, iphoneos27.1 SDK, dSYMs in `~/dsyms/powston/1.4.1-b22`.
+  - Status: VALID 06:11 Brisbane; build id e6ef329b-ade7-492a-8cdb-0b92f4ce0c65. "No non-exempt encryption"; What to Test has a "1.4.1 (22)" line asking testers to check each leaderboard period, then 21's lists. Added to Internal Testing: IN_BETA_TESTING. External READY_FOR_BETA_SUBMISSION, not submitted. There's no App Store version 1.4.1 yet.
+
 - **1.4 (21), 2026-12-08:** the Decisions trace summary fix (bc12735, which the 1.4 Decisions screenshot shows; see `docs/store-screenshots.md`) and re-registering with the push server at launch while price alerts are on (e1814cf). Rick: "Yes to your questions" on "push bc12735, then bump to build 21, upload it to Internal Testing through the build box, and write up docs/store-screenshots.md" and on committing the re-registration change. Internal Testing only: no external groups, no beta review.
   - Studio check `build21` on 63b7c52: all PASS (17 tests).
   - Shipped as for 20, from `git archive 63b7c52` into a fresh `~/powston` (20's copy is `~/powston.b20`). Xcode 27A9275, iphoneos27.1 SDK, dSYMs in `~/dsyms/powston/1.4-b21`.

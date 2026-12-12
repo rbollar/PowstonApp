@@ -2,8 +2,8 @@
 
 ## Status
 
-- Fixed in the working tree and Studio-checked: unbranched commit 497312c, all PASS, 22 tests (5 new in
-  `PowstonTests/RatesDecodingTests.swift`). It isn't on main yet and isn't in a build. Builds up to and including 1.4 (21) have the bug.
+- Fixed in 29b9dae (Studio check on 497312c, the same code: all PASS, 22 tests, 5 new in
+  `PowstonTests/RatesDecodingTests.swift`). Shipped in 1.4.1 (22), which is in TestFlight Internal Testing. Builds up to and including 1.4 (21) have the bug.
 
 ## What happened
 
@@ -48,7 +48,7 @@ Delete the key file afterward. Without a key the endpoint returns 401. The spec 
 
 ## Open
 
-- Commit, then ship as 1.4.1 (22). 1.4 (21) is released, so App Store Connect won't take new 1.4 builds.
+- Check the leaderboard on 1.4.1 (22), then decide on an App Store 1.4.1. 1.4 (21) is released, so App Store Connect won't take new 1.4 builds.
 - The app doesn't use the new `cohort` ("sites like yours") option or `total_ranked`. Both may be worth using
   later.
 - Errors from the leaderboard fetch are still silent. A visible "couldn't load" state would have made this obvious.
