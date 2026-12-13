@@ -1,5 +1,13 @@
 # TestFlight: Energy Controller for Powston
 
+## Submitting to the App Store
+
+Every App Store submission follows the shared checklist in `~/Developer/Bollar_Apps/asc-submission-checklist.md`
+(in effect 2026-12-13; all apps agreed, and Rick approved). Its accessibility review applies from the first submission
+after 1.4.1, and the results go in `docs/accessibility.md`. For Powston, the pre-release check in step 2 is
+`Scripts/studio_check.sh` on the build's commit, or on one differing from it only in docs, with every line PASS and
+`result=PASS`.
+
 ## App Store readiness check (2026-12-06, read-only)
 
 Asked by the Bollar Apps session: is 1.4 (19) ready for the App Store? Nothing was uploaded or submitted.
