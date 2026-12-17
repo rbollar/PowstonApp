@@ -15,7 +15,7 @@ Builds and tests run on the Studio through `Scripts/studio_check.sh`. Don't run 
 Scripts/studio_check.sh <name> [<commit>, default HEAD]
 ```
 
-It builds the iOS app (with the watch app embedded), the watch app and the tvOS app (`-target PowstonTV`: there's no shared scheme). It runs the Powston scheme's tests on a fresh iPhone 17 on iOS 27.0 and launches the watch app on a fresh watchOS 27.0 simulator. It prints `key=PASS|FAIL` lines and exits 1 on any failure. It shares DeepLog's Studio locks and memory gates, so a run can wait a long time: don't loosen them. Details: `docs/studio-checks.md`.
+It builds the iOS app (with the watch app embedded), the watch app and the tvOS app (`-target PowstonTV`: there's no shared scheme). It runs the Powston scheme's tests on a fresh iPhone 17 on iOS 27.3 and launches the watch app on a fresh watchOS 27.3 simulator, with Xcode 27.3. It prints `key=PASS|FAIL` lines and exits 1 on any failure. It shares DeepLog's Studio locks and memory gates, so a run can wait a long time: don't loosen them. Details: `docs/studio-checks.md`.
 
 ## Target Structure
 

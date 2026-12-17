@@ -14,9 +14,9 @@
 #   watch=  PowstonWatch Watch App, watchOS Simulator
 #   tv=     PowstonTV (-target: there's no shared PowstonTV scheme), tvOS Simulator
 #   tests=  the Powston scheme's tests (PowstonTests and PowstonUITests) on a fresh iPhone 17,
-#           iOS 27.0, under ~/checks/.sim.lock (the Studio's iOS 27.1 runtime lists no device types)
+#           iOS 27.3, under ~/checks/.sim.lock
 #   watch-launch=  the watch app installed and launched on a fresh Apple Watch Series 11, watchOS
-#           27.0 (same lock), and still running 15 s later
+#           27.3 (same lock), and still running 15 s later
 # Prints key=PASS|FAIL lines and the tail of each failing log. Exits 1 if anything fails, 2 if the
 # run couldn't start.
 set -u
@@ -32,7 +32,7 @@ LANES=2
 MIN_FREE=15
 CEILING_MARGIN_GIB=20
 REPO=~/src/powston-app.git
-export DEVELOPER_DIR=$HOME/Applications/Xcode-27.1.app/Contents/Developer
+export DEVELOPER_DIR=$HOME/Applications/Xcode-27.3.app/Contents/Developer
 mkdir -p ~/checks/powston
 # A reboot kills a run but leaves its locks: a lock older than the boot is stale.
 BOOT=$(sysctl -n kern.boottime | sed -E 's/^\{ sec = ([0-9]+),.*/\1/')
@@ -136,7 +136,7 @@ result tv $? "$D/tv.log"
 
 # 3. Tests: unit and UI tests on a fresh simulator, one simulator phase at a time across projects.
 sim_lock; echo "sim-lock taken"
-SIM=$(xcrun simctl create "check-powston-$NAME-l$LANE" "iPhone 17" com.apple.CoreSimulator.SimRuntime.iOS-27-0) || SIM=""
+SIM=$(xcrun simctl create "check-powston-$NAME-l$LANE" "iPhone 17" com.apple.CoreSimulator.SimRuntime.iOS-27-3) || SIM=""
 if [ -n "$SIM" ]; then
   xcrun simctl boot "$SIM"; xcrun simctl bootstatus "$SIM" -b >/dev/null 2>&1
   # The simulator signs locally ("-"); the UI test runner has to be signed to launch.
@@ -158,7 +158,7 @@ WAPP="$D/dd-watch/Build/Products/Debug-watchsimulator/PowstonWatch Watch App.app
 WID=com.bollar.Powston.watch
 if [ "$WATCH_RC" -ne 0 ]; then
   echo "watch-launch=FAIL (the watch build failed)"; FAILED="$FAILED watch-launch"
-elif SIM=$(xcrun simctl create "check-powston-$NAME-l$LANE-watch" "Apple Watch Series 11 (46mm)" com.apple.CoreSimulator.SimRuntime.watchOS-27-0); then
+elif SIM=$(xcrun simctl create "check-powston-$NAME-l$LANE-watch" "Apple Watch Series 11 (46mm)" com.apple.CoreSimulator.SimRuntime.watchOS-27-3); then
   {
     xcrun simctl boot "$SIM" && xcrun simctl bootstatus "$SIM" -b \
       && xcrun simctl install "$SIM" "$WAPP" && xcrun simctl launch "$SIM" "$WID" \
