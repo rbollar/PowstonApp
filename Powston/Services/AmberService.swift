@@ -193,7 +193,7 @@ class AmberService: ObservableObject {
             let start = formatter.string(from: from)
             let end = formatter.string(from: to)
             let usage: [AmberUsageRecord] = try await request(
-                "/sites/\(siteId)/usage?startDate=\(start)&endDate=\(end)&resolution=30",
+                "/sites/\(siteId)/usage?startDate=\(start)&endDate=\(end)",
                 apiKey: key
             )
             dailyUsage = AmberDailyUsage.aggregate(usage)
