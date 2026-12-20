@@ -3,7 +3,7 @@
 ## Status
 
 - Fixed in 29b9dae (Studio check on 497312c, the same code: all PASS, 22 tests, 5 new in
-  `PowstonTests/RatesDecodingTests.swift`). Shipped in 1.4.1 (22), which is in TestFlight Internal Testing. Builds up to and including 1.4 (21) have the bug.
+  `PowstonTests/RatesDecodingTests.swift`). Shipped in 1.4.1 (22), released on the App Store (public lookup checked 2026-12-20). Builds up to and including 1.4 (21) have the bug.
 
 ## What happened
 
@@ -48,7 +48,7 @@ Delete the key file afterward. Without a key the endpoint returns 401. The spec 
 
 ## Open
 
-- Rick, 2026-12-13, on 1.4.1 (22) on his iPhone: "Leaderboard is working." Open: external testing and an App Store 1.4.1. 1.4 (21) is released, so App Store Connect won't take new 1.4 builds.
+- Rick, 2026-12-13, on 1.4.1 (22) on his iPhone: "Leaderboard is working." 1.4.1 has since been released on the App Store.
 - The app doesn't use the new `cohort` ("sites like yours") option or `total_ranked`. Both may be worth using
   later.
 - Errors from the leaderboard fetch are still silent. A visible "couldn't load" state would have made this obvious.
