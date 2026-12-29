@@ -204,15 +204,15 @@ class PushNotificationService {
         }
         
         let sellAbove: Double? = UserDefaults.standard.bool(forKey: "sell_above_enabled")
-            ? UserDefaults.standard.double(forKey: "sell_above_threshold") : nil
+            ? PriceAlertThreshold.sellAbove.cents() : nil
         let sellBelow: Double? = UserDefaults.standard.bool(forKey: "sell_below_enabled")
-            ? UserDefaults.standard.double(forKey: "sell_below_threshold") : nil
+            ? PriceAlertThreshold.sellBelow.cents() : nil
         let buyAbove: Double? = UserDefaults.standard.bool(forKey: "buy_above_enabled")
-            ? UserDefaults.standard.double(forKey: "buy_above_threshold") : nil
+            ? PriceAlertThreshold.buyAbove.cents() : nil
         let buyBelow: Double? = UserDefaults.standard.bool(forKey: "buy_below_enabled")
-            ? UserDefaults.standard.double(forKey: "buy_below_threshold") : nil
+            ? PriceAlertThreshold.buyBelow.cents() : nil
         let spikeThreshold: Double? = UserDefaults.standard.bool(forKey: "spike_alerts_enabled")
-            ? UserDefaults.standard.double(forKey: "spike_threshold") * 10  // ¢/kWh → $/MWh
+            ? PriceAlertThreshold.spike.cents() * 10  // ¢/kWh → $/MWh
             : nil
         
         let hasAnyThreshold = sellAbove != nil || sellBelow != nil || buyAbove != nil || buyBelow != nil || spikeThreshold != nil
@@ -233,6 +233,33 @@ class PushNotificationService {
             buyBelow: buyBelow,
             spikeThreshold: spikeThreshold
         )
+    }
+}
+
+/// The price alert thresholds, in ¢/kWh, and the value each slider shows before it's moved.
+/// `@AppStorage` doesn't save its default, and `UserDefaults.double(forKey:)` reads a missing value
+/// as 0, so an alert turned on without moving its slider used to be sent as 0¢.
+/// A saved 0 is kept: it's a valid choice on every slider except the spike one.
+nonisolated enum PriceAlertThreshold: String, CaseIterable {
+    case sellAbove = "sell_above_threshold"
+    case sellBelow = "sell_below_threshold"
+    case buyAbove = "buy_above_threshold"
+    case buyBelow = "buy_below_threshold"
+    case spike = "spike_threshold"
+
+    var defaultCents: Double {
+        switch self {
+        case .sellAbove: 40
+        case .sellBelow: 20
+        case .buyAbove: 40
+        case .buyBelow: 15
+        case .spike: 50
+        }
+    }
+
+    /// The saved threshold, or the one the slider shows if it was never moved.
+    func cents(in defaults: UserDefaults = .standard) -> Double {
+        defaults.object(forKey: rawValue) as? Double ?? defaultCents
     }
 }
 

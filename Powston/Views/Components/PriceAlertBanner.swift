@@ -82,15 +82,15 @@ struct PriceAlertBanner: View {
     // User settings
     @AppStorage("price_alerts_enabled") private var priceAlertsEnabled: Bool = false
     @AppStorage("sell_above_enabled") private var sellAboveEnabled: Bool = false
-    @AppStorage("sell_above_threshold") private var sellAboveThreshold: Double = 40.0
+    @AppStorage(PriceAlertThreshold.sellAbove.rawValue) private var sellAboveThreshold: Double = PriceAlertThreshold.sellAbove.defaultCents
     @AppStorage("sell_below_enabled") private var sellBelowEnabled: Bool = false
-    @AppStorage("sell_below_threshold") private var sellBelowThreshold: Double = 5.0
+    @AppStorage(PriceAlertThreshold.sellBelow.rawValue) private var sellBelowThreshold: Double = PriceAlertThreshold.sellBelow.defaultCents
     @AppStorage("buy_above_enabled") private var buyAboveEnabled: Bool = false
-    @AppStorage("buy_above_threshold") private var buyAboveThreshold: Double = 40.0
+    @AppStorage(PriceAlertThreshold.buyAbove.rawValue) private var buyAboveThreshold: Double = PriceAlertThreshold.buyAbove.defaultCents
     @AppStorage("buy_below_enabled") private var buyBelowEnabled: Bool = false
-    @AppStorage("buy_below_threshold") private var buyBelowThreshold: Double = 15.0
+    @AppStorage(PriceAlertThreshold.buyBelow.rawValue) private var buyBelowThreshold: Double = PriceAlertThreshold.buyBelow.defaultCents
     @AppStorage("spike_alerts_enabled") private var spikeAlertsEnabled: Bool = false
-    @AppStorage("spike_threshold") private var spikeThreshold: Double = 50.0
+    @AppStorage(PriceAlertThreshold.spike.rawValue) private var spikeThreshold: Double = PriceAlertThreshold.spike.defaultCents
     
     // Track dismissed alerts to avoid nagging
     @State private var dismissedAlerts: Set<String> = []

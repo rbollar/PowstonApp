@@ -119,7 +119,7 @@ extension PowstonAPI {
         guard UserDefaults.standard.bool(forKey: "price_alerts_enabled") else { return }
         
         if UserDefaults.standard.bool(forKey: "sell_above_enabled") {
-            let threshold = UserDefaults.standard.double(forKey: "sell_above_threshold")
+            let threshold = PriceAlertThreshold.sellAbove.cents()
             if threshold > 0 && sellPrice >= threshold {
                 NotificationManager.shared.sendAlert(
                     type: "sell_above", title: "🚀 High Sell Price Alert!",
@@ -129,7 +129,7 @@ extension PowstonAPI {
         }
         
         if UserDefaults.standard.bool(forKey: "sell_below_enabled") {
-            let threshold = UserDefaults.standard.double(forKey: "sell_below_threshold")
+            let threshold = PriceAlertThreshold.sellBelow.cents()
             if threshold > 0 && sellPrice <= threshold {
                 NotificationManager.shared.sendAlert(
                     type: "sell_below", title: "⚠️ Low Sell Price Alert",
@@ -139,7 +139,7 @@ extension PowstonAPI {
         }
         
         if UserDefaults.standard.bool(forKey: "buy_below_enabled") {
-            let threshold = UserDefaults.standard.double(forKey: "buy_below_threshold")
+            let threshold = PriceAlertThreshold.buyBelow.cents()
             if threshold > 0 && buyPrice <= threshold {
                 NotificationManager.shared.sendAlert(
                     type: "buy_below", title: "💰 Low Buy Price Alert!",
@@ -149,7 +149,7 @@ extension PowstonAPI {
         }
         
         if UserDefaults.standard.bool(forKey: "buy_above_enabled") {
-            let threshold = UserDefaults.standard.double(forKey: "buy_above_threshold")
+            let threshold = PriceAlertThreshold.buyAbove.cents()
             if threshold > 0 && buyPrice >= threshold {
                 NotificationManager.shared.sendAlert(
                     type: "buy_above", title: "⚠️ High Buy Price Alert",
