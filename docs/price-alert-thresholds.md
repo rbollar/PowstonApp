@@ -18,6 +18,7 @@ Status: fixed on `main` for the next version. Not released.
 - An unset threshold now means the number on the screen. A saved 0 stays 0.
 - The app registers again at each launch, so affected devices correct themselves when the updated app first opens.
 - Tests: `PowstonTests/PriceAlertThresholdTests.swift`.
+- Studio check of bed3c20, 2026-12-29: all PASS (iOS, watch, tvOS builds, 25 unit tests, 6 UI tests, watch launch). Not tried on a real phone against the push server.
 
 ## Decisions
 - Rick, 2026-12-29: "yes" to writing it, testing it on the Studio and committing it for the next version, without pushing or releasing.
