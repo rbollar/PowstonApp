@@ -10,6 +10,31 @@ struct ManualActionsResponse: Codable {
     let items: [ManualAction]
 }
 
+// MARK: - Override Confirmation
+
+/// Decides whether an override the app just sent is now on every inverter.
+enum OverrideConfirmation {
+    /// One new action per inverter, in the order asked for, or nil while any inverter lacks one.
+    /// `knownIds` are the actions that existed before the request, so an older override in the
+    /// same mode can't confirm it.
+    static func match(in actions: [ManualAction], mode: String, start: Date, inverterIds: [Int], knownIds: Set<Int>) -> [ManualAction]? {
+        guard !inverterIds.isEmpty else { return nil }
+        var matches: [ManualAction] = []
+        for inverterId in inverterIds {
+            guard let action = actions.first(where: { action in
+                guard let actionStart = action.startDate else { return false }
+                return action.inverterId == inverterId
+                    && !knownIds.contains(action.id)
+                    && action.isActive
+                    && action.action.lowercased() == mode.lowercased()
+                    && abs(actionStart.timeIntervalSince(start)) < 120
+            }) else { return nil }
+            matches.append(action)
+        }
+        return matches
+    }
+}
+
 // MARK: - Action Params
 
 /// A value inside a manual action's `action_params` dictionary.

@@ -758,6 +758,9 @@ struct ManualOverrideView: View {
             try? await Task.sleep(nanoseconds: 500_000_000) // 0.5s
         }
         
+        // The overrides that exist before this request can't confirm it
+        let knownIds = Set(api.allOverrideActions.map(\.id))
+
         // Create pending override for UI feedback
         let pending = PendingOverride(
             mode: targetMode,
@@ -817,10 +820,10 @@ struct ManualOverrideView: View {
         isSubmitting = false
         
         // Start background verification polling
-        startVerificationPolling(pendingId: pending.id, targetMode: targetMode, inverterIds: inverterIds)
+        startVerificationPolling(pendingId: pending.id, targetMode: targetMode, inverterIds: inverterIds, knownIds: knownIds)
     }
     
-    func startVerificationPolling(pendingId: UUID, targetMode: String, inverterIds: [Int]) {
+    func startVerificationPolling(pendingId: UUID, targetMode: String, inverterIds: [Int], knownIds: Set<Int>) {
         verificationTask?.cancel()
         
         let expectedStartTime = useTimeRange ? startTime : Date()
@@ -835,24 +838,21 @@ struct ManualOverrideView: View {
                 
                 await api.refreshActiveOverrides()
                 
-                // Find actions matching our expected mode and approximate start time
-                let matchingActions = api.allOverrideActions.filter { action in
-                    action.action.lowercased() == targetMode.lowercased() &&
-                    action.startDate != nil &&
-                    abs(action.startDate!.timeIntervalSince(expectedStartTime)) < 120 // Within 2 min
-                }
-                
-                let confirmedCount = matchingActions.count
-                let allConfirmed = confirmedCount >= inverterIds.count
+                let matchingActions = OverrideConfirmation.match(
+                    in: api.allOverrideActions,
+                    mode: targetMode,
+                    start: expectedStartTime,
+                    inverterIds: inverterIds,
+                    knownIds: knownIds
+                )
                 
                 print("🔍 Verification check:")
                 print("   Pending ID: \(pendingId)")
                 print("   Expected mode: \(targetMode)")
                 print("   Expected inverter count: \(inverterIds.count)")
-                print("   Matching action count: \(confirmedCount)")
-                print("   allConfirmed: \(allConfirmed)")
+                print("   allConfirmed: \(matchingActions != nil)")
                 
-                if allConfirmed {
+                if let matchingActions {
                     // Only remove THIS pending override
                     api.pendingOverrides.removeAll { $0.id == pendingId }
                     
