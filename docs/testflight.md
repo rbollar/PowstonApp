@@ -208,7 +208,7 @@ Rick, 2026-11-13: "I don't think we have any AppleTV changes but we need to figu
 - **Bundle ids and profiles (2026-11-13):**
   - App Store profiles made by `Scripts/tf_ship_ios.sh` on the box: "Powston Watch 1.2 iOS AppStore" (`com.bollar.Powston.watch`, 6P4KLAWDKJ) and "Powston Watch Widget 1.2 iOS AppStore" (`com.bollar.Powston.watch.PowstonWatchWidget`, 8NU22MANCH).
   - Unused, made before the bundle id fix: "Powston Watch iOS AppStore" (D5GJ62R282) and "Powston Watch Widgets iOS AppStore" (86YSAF72QD) for the `…watchkitapp` ids, which are registered but never shipped.
-  - Capabilities: `com.bollar.Powston.watch` has App Groups and iCloud; its widget has App Groups, but the widget target has no entitlements file, so it can't read the watch app group yet.
+  - Capabilities: `com.bollar.Powston.watch` has App Groups and iCloud; its widget has App Groups. Until 2026-12-31 the widget target had no entitlements file, so complications always showed the 50% placeholder. It now uses `PowstonWatchWidgetExtension/PowstonWatchWidgetExtension.entitlements`, and its App Store profile already allows `group.com.bollar.powston.watch`.
 - **Shipping the watch:** `tf_ship_ios.sh` signs all four bundles, stops if the archive has no watch app or the watch app has no executable, and re-signs the watch bundles for distribution if the export left them development-signed. That happened while the watch app was an empty bundle: the export skipped it (90161 "Missing code-signing certificate"; then 90896 and 90814, no executable).
 - **Apple TV, still to do:** a TVOS_APP_STORE profile for `com.bollar.Powston` and a tvOS variant of the ship script (scheme PowstonTV, `generic/platform=tvOS`, altool `-t appletvos`). tvOS builds are numbered separately; the last was 1.0.1 (4).
 - **Read-only ASC lookups from the dev Mac:** the TrueOffset key is in `~/.appstoreconnect/private_keys`; set `ASC_KEY_ID`, `ASC_ISSUER_ID` and `ASC_KEY_PATH` as in TrueOffset's `docs/app-store-1.4.md`, then `python3 -c 'import sys; sys.path.insert(0,"Scripts"); from asc_profile import req; …'`. Builds per platform: `/builds?filter[app]=6757072169&filter[preReleaseVersion.platform]=TV_OS`.
@@ -272,7 +272,7 @@ Rick, 2026-11-13: "Fix the GitHub secret leak."
 - Test Battery ROI, Controller Health and Amber setup on a device.
 - Try the watch app from build 19 on a watch; it hasn't run from this source before.
 - Apple TV: profile, tvOS ship script, a tvOS build.
-- Watch widgets: an entitlements file with the watch app group.
+- Watch complications: on a real watch, check that they show the watch app's numbers and not the 50% placeholder.
 - Drop PUSH_LEGACY_SECRET on the push server when 1.2 users have moved to 1.3.
 - Look at Acknowledgements on a device (build 19).
 - Watch build 19's Beta App Review; external testers get it once Apple approves. (14 to 18 were expired before review.)

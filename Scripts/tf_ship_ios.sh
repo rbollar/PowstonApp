@@ -186,7 +186,7 @@ setkey() {  # plist, key (may contain dots), type, value
 resign() {  # bundle, profile name
   local ent="$WORK/ent.plist" prof="$WORK/prof.plist"
   codesign -d --entitlements - --xml "$1" >"$ent" 2>/dev/null
-  [[ -s "$ent" ]] || plutil -create xml1 "$ent"   # the watch widgets have no entitlements file
+  [[ -s "$ent" ]] || plutil -create xml1 "$ent"   # a bundle signed without entitlements
   setkey "$ent" get-task-allow bool false
   setkey "$ent" beta-reports-active bool true
   if [[ -n "${2:-}" ]]; then
