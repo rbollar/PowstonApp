@@ -181,6 +181,28 @@ extension PowstonAPI {
         }
     }
     
+    /// Every action that exists now: those already loaded, plus any added since, such as on another device.
+    /// Waits at most 5 seconds, because an override is about to be sent. A failed fetch adds nothing.
+    func existingActionIds(inverterIds: [Int]) async -> Set<Int> {
+        var known = Set(allOverrideActions.map(\.id))
+        await withTaskGroup(of: Set<Int>?.self) { group in
+            for inverterId in inverterIds {
+                group.addTask { Set(await self.fetchManualActions(inverterId: inverterId).map(\.id)) }
+            }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: 5_000_000_000)
+                return nil
+            }
+            var waiting = inverterIds.count
+            while waiting > 0, let result = await group.next(), let ids = result {
+                known.formUnion(ids)
+                waiting -= 1
+            }
+            group.cancelAll()
+        }
+        return known
+    }
+    
     func fetchActiveManualActions(inverterId: Int) async -> [ManualAction] {
         let actions = await fetchManualActions(inverterId: inverterId)
         return actions.filter { $0.isActive }

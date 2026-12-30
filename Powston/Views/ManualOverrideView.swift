@@ -759,7 +759,7 @@ struct ManualOverrideView: View {
         }
         
         // The overrides that exist before this request can't confirm it
-        let knownIds = Set(api.allOverrideActions.map(\.id))
+        let knownIds = await api.existingActionIds(inverterIds: inverterIds)
 
         // Create pending override for UI feedback
         let pending = PendingOverride(
