@@ -61,13 +61,6 @@ struct WatchSettingsView: View {
                         }
                     }
                 }
-                
-                // Debug info
-                Section("Debug") {
-                    Text(credentials.apiKey.isEmpty ? "No API key" : "Key: \(credentials.apiKey.prefix(12))...")
-                        .font(.system(size: 10, design: .monospaced))
-                        .foregroundColor(.secondary)
-                }
             }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
