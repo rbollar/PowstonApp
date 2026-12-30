@@ -231,7 +231,11 @@ struct APISetupView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") {
-                        apiKey = tempApiKey
+                        if tempApiKey.isEmpty && !apiKey.isEmpty {
+                            api.removeAPIKey()  // the field held the key and was cleared
+                        } else {
+                            apiKey = tempApiKey
+                        }
                         if api.selectedInverterId != 0 {
                             Task { await api.fetchData() }
                         }

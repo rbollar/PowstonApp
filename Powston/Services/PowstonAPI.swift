@@ -8,6 +8,7 @@
 import Foundation
 import SwiftUI
 import Combine
+import WidgetKit
 
 class PowstonAPI: ObservableObject {
     // MARK: - Published Properties
@@ -173,6 +174,16 @@ class PowstonAPI: ObservableObject {
     
     // MARK: - Sync Methods
     
+    /// The user removed their key: sign out the widget, the watch and the Apple TV too.
+    /// Call it only for a deliberate removal. A new install also has no key, and must not sign them out.
+    func removeAPIKey() {
+        apiKey = ""
+        UserDefaults.standard.set(true, forKey: WatchCredentialMessage.keyRemovedDefaultsKey)
+        CloudCredentialSync.shared.clearCredentials()
+        syncSettingsToAppGroup()
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
     func syncSettingsToAppGroup() {
         print("📱 Syncing to App Group: \(appGroupID)")
         print("📱 sharedDefaults exists: \(sharedDefaults != nil)")
@@ -187,6 +198,10 @@ class PowstonAPI: ObservableObject {
         print("📱 Synced Site ID: \(selectedSiteId ?? 0)")
         print("☁️ KVS identifier: \(NSUbiquitousKeyValueStore.default.dictionaryRepresentation.keys)")
         
+        if !apiKey.isEmpty {
+            UserDefaults.standard.removeObject(forKey: WatchCredentialMessage.keyRemovedDefaultsKey)
+        }
+
         // iCloud KVS sync for tvOS app
         if !apiKey.isEmpty, let siteId = selectedSiteId, siteId > 0 {
             let siteName = selectedSite?.displayName ?? selectedSite?.name ?? "My Site"

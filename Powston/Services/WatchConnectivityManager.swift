@@ -9,6 +9,29 @@ import Foundation
 import WatchConnectivity
 import Combine
 
+/// What the iPhone tells the watch about the API key.
+enum WatchCredentialMessage {
+    /// Set when the user removes their key, until there is a key again. It's saved because the watch
+    /// may be out of reach at the time, and each launch replaces the message waiting for it.
+    static let keyRemovedDefaultsKey = "api_key_removed"
+    /// Must match `receiveFromiPhone` in WatchCredentialManager.
+    static let keyRemoved = "api_key_removed"
+
+    static func context(apiKey: String, baseURL: String, siteId: Int, demoMode: Bool, keyRemoved: Bool) -> [String: Any] {
+        var context: [String: Any] = [
+            SharedSettingsKey.apiKey: apiKey,
+            SharedSettingsKey.baseURL: baseURL,
+            SharedSettingsKey.siteId: siteId,
+            SharedSettingsKey.demoMode: demoMode
+        ]
+        // Never with a key or in demo mode, where an empty key doesn't mean it was removed
+        if keyRemoved && apiKey.isEmpty && !demoMode {
+            context[Self.keyRemoved] = true
+        }
+        return context
+    }
+}
+
 class WatchConnectivityManager: NSObject, ObservableObject {
     static let shared = WatchConnectivityManager()
     
@@ -58,12 +81,10 @@ class WatchConnectivityManager: NSObject, ObservableObject {
             return
         }
         
-        let context: [String: Any] = [
-            SharedSettingsKey.apiKey: apiKey,
-            SharedSettingsKey.baseURL: baseURL,
-            SharedSettingsKey.siteId: siteId,
-            SharedSettingsKey.demoMode: demoMode
-        ]
+        let context = WatchCredentialMessage.context(
+            apiKey: apiKey, baseURL: baseURL, siteId: siteId, demoMode: demoMode,
+            keyRemoved: UserDefaults.standard.bool(forKey: WatchCredentialMessage.keyRemovedDefaultsKey)
+        )
         
         do {
             try session.updateApplicationContext(context)
@@ -204,12 +225,10 @@ extension WatchConnectivityManager: WCSessionDelegate {
         
         // When Watch becomes reachable, try sending credentials immediately
         if session.isReachable, let pending = pendingCredentials {
-            let context: [String: Any] = [
-                SharedSettingsKey.apiKey: pending.apiKey,
-                SharedSettingsKey.baseURL: pending.baseURL,
-                SharedSettingsKey.siteId: pending.siteId,
-                SharedSettingsKey.demoMode: pending.demoMode
-            ]
+            let context = WatchCredentialMessage.context(
+                apiKey: pending.apiKey, baseURL: pending.baseURL, siteId: pending.siteId, demoMode: pending.demoMode,
+                keyRemoved: UserDefaults.standard.bool(forKey: WatchCredentialMessage.keyRemovedDefaultsKey)
+            )
             session.sendMessage(context, replyHandler: nil) { error in
                 print("⌚ iOS: Reachability message failed: \(error.localizedDescription)")
             }

@@ -33,6 +33,10 @@ class WatchCredentialManager: NSObject, ObservableObject {
         isDemoMode || (!apiKey.isEmpty && siteId > 0)
     }
     
+    /// The key was typed in on this watch, so removing the iPhone's key leaves it alone.
+    /// `authSource` can't say so: demo mode replaces it.
+    private var keyTypedHere = false
+
     private let store = NSUbiquitousKeyValueStore.default
     private var wcSession: WCSession?
     private var iCloudObserver: NSObjectProtocol?
@@ -57,6 +61,7 @@ class WatchCredentialManager: NSObject, ObservableObject {
         static let siteName = "watch_site_name"
         static let demoMode = "watch_demo_mode"
         static let authSource = "watch_auth_source"
+        static let keyTypedHere = "watch_key_typed_here"
     }
     
     override init() {
@@ -103,6 +108,12 @@ class WatchCredentialManager: NSObject, ObservableObject {
             return
         }
         
+        // The iPhone's key was removed; this watch's copy of iCloud may not have caught up yet
+        if wcSession?.receivedApplicationContext["api_key_removed"] as? Bool == true {
+            print("⌚ iCloud: Skipped, key removed on the iPhone")
+            return
+        }
+        
         guard let cloudApiKey = store.string(forKey: CloudKeys.apiKey),
               !cloudApiKey.isEmpty else {
             print("⌚ iCloud: No credentials found")
@@ -121,6 +132,7 @@ class WatchCredentialManager: NSObject, ObservableObject {
         siteId = cloudSiteId
         siteName = store.string(forKey: CloudKeys.siteName) ?? "My Site"
         isDemoMode = false
+        keyTypedHere = false
         authSource = .iCloud
         
         saveLocalCredentials()
@@ -147,6 +159,15 @@ class WatchCredentialManager: NSObject, ObservableObject {
             return
         }
         
+        // The user removed the key on the iPhone. An empty key alone doesn't mean that: a new install has none.
+        if context["api_key_removed"] as? Bool == true {
+            if !keyTypedHere {
+                clearCredentials()
+                print("⌚ WC: Key removed on the iPhone")
+            }
+            return
+        }
+        
         guard let key = context["api_key"] as? String, !key.isEmpty else { return }
         
         apiKey = key
@@ -154,6 +175,7 @@ class WatchCredentialManager: NSObject, ObservableObject {
         siteId = context["site_id"] as? Int ?? 0
         siteName = context["site_name"] as? String ?? "My Site"
         isDemoMode = false
+        keyTypedHere = false
         authSource = .watchConnectivity
         
         saveLocalCredentials()
@@ -215,6 +237,7 @@ class WatchCredentialManager: NSObject, ObservableObject {
         self.baseURL = "https://app.powston.com"
         self.siteName = "My Site"
         self.isDemoMode = false
+        self.keyTypedHere = true
         self.authSource = .manual
         
         saveLocalCredentials()
@@ -233,6 +256,7 @@ class WatchCredentialManager: NSObject, ObservableObject {
         siteId = 0
         siteName = "My Site"
         isDemoMode = false
+        keyTypedHere = false
         authSource = .none
         
         saveLocalCredentials()
@@ -252,6 +276,8 @@ class WatchCredentialManager: NSObject, ObservableObject {
            let source = AuthSource(rawValue: sourceString) {
             authSource = source
         }
+        // Older versions saved only the source
+        keyTypedHere = defaults.object(forKey: LocalKeys.keyTypedHere) as? Bool ?? (authSource == .manual)
     }
     
     private func saveLocalCredentials() {
@@ -262,6 +288,7 @@ class WatchCredentialManager: NSObject, ObservableObject {
         defaults.set(siteName, forKey: LocalKeys.siteName)
         defaults.set(isDemoMode, forKey: LocalKeys.demoMode)
         defaults.set(authSource.rawValue, forKey: LocalKeys.authSource)
+        defaults.set(keyTypedHere, forKey: LocalKeys.keyTypedHere)
     }
     
     deinit {
