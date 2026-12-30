@@ -225,6 +225,9 @@ class PriceForecastService: ObservableObject {
         
         // Build deterministic analysis first
         let analysis = buildAnalysis(data: data, buyForecast: buyForecast, sellForecast: sellForecast)
+
+        // No start time, or every period has passed: there are no prices ahead to describe
+        guard analysis.leastBadBuyTime != nil else { return nil }
         
         // Try AI for prose if enabled and available
         if #available(iOS 26.0, macOS 26.0, *), shouldUseAI {
@@ -582,6 +585,11 @@ class PriceForecastService: ObservableObject {
         }
     }
     
+    private func leastBadOption(_ analysis: PriceAnalysis) -> String? {
+        guard !analysis.hasGoodBuyWindow, let time = analysis.leastBadBuyTime, let price = analysis.leastBadBuyPrice else { return nil }
+        return "All rates >10¢ — least bad: \(timeFormatter.string(from: time)) (\(String(format: "%.0f", price))¢)"
+    }
+
     // MARK: - Foundation Models
     
     @available(iOS 26.0, macOS 26.0, *)
@@ -618,8 +626,7 @@ class PriceForecastService: ObservableObject {
             spikeAlert: analysis.spikeAlertTime.map { time in
                 "Hits your \(String(format: "%.0f", analysis.userSpikeThreshold!))¢ alert at \(timeFormatter.string(from: time))"
             },
-            leastBadOption: analysis.hasGoodBuyWindow ? nil :
-                "All rates >10¢ — least bad: \(timeFormatter.string(from: analysis.leastBadBuyTime!)) (\(String(format: "%.0f", analysis.leastBadBuyPrice!))¢)",
+            leastBadOption: leastBadOption(analysis),
             socAdvisory: socAdvisory,
             weatherImpact: weatherImpact,
             usedAI: true
@@ -769,8 +776,7 @@ class PriceForecastService: ObservableObject {
             spikeAlert: analysis.spikeAlertTime.map { time in
                 "Hits your \(String(format: "%.0f", analysis.userSpikeThreshold!))¢ alert at \(tf.string(from: time))"
             },
-            leastBadOption: analysis.hasGoodBuyWindow ? nil :
-                "All rates >10¢ — least bad: \(tf.string(from: analysis.leastBadBuyTime!)) (\(String(format: "%.0f", analysis.leastBadBuyPrice!))¢)",
+            leastBadOption: leastBadOption(analysis),
             socAdvisory: socAdvisory,
             weatherImpact: weatherImpact,
             usedAI: false
