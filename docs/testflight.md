@@ -109,6 +109,12 @@ Bollar Apps drafted the 1.4 store text in `~/Developer/Bollar_Apps/powston-1.4-s
 
 ## Builds sent (2026-11-13)
 
+- **1.4.2 (23), 2026-12-31:** unset price alerts use the value shown (bed3c20, `docs/price-alert-thresholds.md`), the Prices tab crash (721d973), override confirmation (9fa0846, 9509425), watch complications (68a1713), no key fragment on the watch (adb6dde), and key removal signing out the widget, watch and Apple TV (df43ef3). Rick: "Yes to both" on the refresh before sending an override, and on uploading for internal testing only.
+  - Studio check `build23` on 57c906e: all PASS.
+  - Shipped as for 22, from `git archive 57c906e` (22's copy is `~/powston.b22`). Xcode 27A9275, iphoneos27.1 SDK, dSYMs in `~/dsyms/powston/1.4.2-b23`. In the uploaded .ipa, the watch app and the watch widgets both carry `group.com.bollar.powston.watch`.
+  - Status: VALID 09:25 Brisbane; build id d594031b-2dae-440b-af03-1670bfa22902. "No non-exempt encryption"; What to Test has a "1.4.2 (23)" list, then 22's. Internal Testing only.
+  - Real-device results not recorded yet: complications (steps in 68a1713) and key removal (steps in df43ef3). Rick asked for the push on 2026-12-31: "commit and push".
+
 - **1.4.1 (22), 2026-12-13:** the leaderboard fix (29b9dae, `docs/leaderboard-rates.md`): Powston's `/api/rates` now appends unranked own sites as `eligible: false` stubs, which emptied the leaderboard in every build up to 1.4 (21). 1.4 (21) was already released on the App Store, so this is 1.4.1. Rick: "Let's prepare and ship a 1.4.1 to TF." Internal Testing only.
   - Signed commits: the SSH agent was empty after the Mac restarted on 2026-12-12, so both commits were signed straight from the key file with `git -c user.signingkey=$HOME/.ssh/id_ed25519 commit …`, which Rick approved. No config changed. `ssh-add --apple-use-keychain ~/.ssh/id_ed25519` restores normal signing.
   - Studio check `build22` on e39b7ed: all PASS (22 tests).
